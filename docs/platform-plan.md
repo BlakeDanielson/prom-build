@@ -1,0 +1,42 @@
+# Platform plan
+
+## Product and current commitment
+
+Nightlight helps parent-run after-prom organizers prepare attendees, collect guardian agreements, and record arrivals/departures. The buyer is the organizer; operators are volunteers; families use registration, agreement, and ticket flows.
+
+This release **deploys and hardens the synthetic-data demo**. It does not begin the live organizer platform. Success means a source-controlled Vercel demo with repeatable CI and tested hosted workflows. No sales-contact lists or private business documents belong in the public repository.
+
+## Release 0: demonstration
+
+- Dashboard, search/filter roster, CSV export and print view.
+- Fictional registration, sample guardian agreement, QR credential, guest approval.
+- Separate admission/departure, duplicate prevention, agreement/guest gates, no re-entry.
+- Simulated message delivery/failure/retry and offline rejection.
+- Responsive UI and explicit simulation labels. No real data entry or external integrations.
+- Node 22, Next.js App Router, React, TypeScript, local fonts, locked dependencies.
+
+Hardening adds production-build browser tests, runtime and asset checks, keyboard reset behavior, fresh-session isolation, repository CI, diagnostics, and HTTP noindex/security headers. The demo's in-memory state is intentionally not production persistence.
+
+## Release 1: saved organizer workspace — future
+
+Build after two priced written pilot commitments and at least one feasible approval path, unless the user explicitly revises that validation gate.
+
+Use Next.js server handlers with Supabase Auth/Postgres. Implement login/logout, organizations, saved events, roster import preview/validation, and durable scan history. Row-level security isolates organizations. Roles are organizer/event lead and event-scoped door volunteer. Volunteers cannot approve guests, change policies, export guardian contacts, or access unrelated events.
+
+CSV imports match organizer attendee IDs, validate before committing, and never infer signatures from payment. Production QR credentials are opaque, random and revocable. The readable demo IDs must not become production credentials. Keep demo mode and sample tenants separate from live data.
+
+## Release 2: pilot operations — future
+
+Implement organizer-approved versioned agreements, expiring guardian links, verified contacts, messaging consent, camera scanning with manual lookup, and Twilio notifications. Resolve actual organizer/school approvals and retention terms before real records enter the system.
+
+Atomically record a scan and notification outbox entry. Database state checks and idempotent operation IDs prevent duplicate concurrent admissions. A failed text never rolls back attendance. Retries and delivery callbacks update the message independently. Corrections are append-only audited actions.
+
+Initially require connectivity for digital scans. Paper fallback and event-lead reconciliation retain original action times and avoid sending stale records as immediate notifications. Staffed exits remain the organizer's responsibility. A scan does not continuously locate a student or confirm arrival at home.
+
+## Pilot acceptance and scope
+
+Require an authorized owner, needed school/venue approvals, ≤800 attendees, a non-overlapping four-hour support window, approved terms, guardian verification/consent, retention agreement, trained volunteers, venue connectivity/fallback, and a passed 800-record/four-device rehearsal.
+
+The proposed $500 package includes setup, one training, up to four hours onsite, and review. Ticket funds stay with the organizer's existing payment provider. No native apps, custom school-system integrations, auctions, location tracking, or payment processing in v1.
+
+Blake handles customers, business accounts, signatures, and onsite delivery. The assistant prepares and implements software, research, and tests. Software never replaces supervision.
