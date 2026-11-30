@@ -4,7 +4,7 @@
 
 Nightlight helps parent-run after-prom organizers prepare attendees, collect guardian agreements, and record arrivals/departures. The buyer is the organizer; operators are volunteers; families use registration, agreement, and ticket flows.
 
-This release **deploys and hardens the synthetic-data demo**. It does not begin the live organizer platform. Success means a source-controlled Vercel demo with repeatable CI and tested hosted workflows. No sales-contact lists or private business documents belong in the public repository.
+The synthetic-data demo is deployed. On November 29, 2026, the user authorized beginning the live organizer platform; see [live workspace](live-workspace.md) for implementation and remaining deployment requirements. Success means a source-controlled Vercel demo with repeatable CI and tested hosted workflows. No sales-contact lists or private business documents belong in the public repository.
 
 ## Release 0: demonstration
 
@@ -17,7 +17,7 @@ This release **deploys and hardens the synthetic-data demo**. It does not begin 
 
 Hardening adds production-build browser tests, runtime and asset checks, keyboard reset behavior, fresh-session isolation, repository CI, diagnostics, and HTTP noindex/security headers. The demo's in-memory state is intentionally not production persistence.
 
-## Release 1: saved organizer workspace — future
+## Release 1: saved organizer workspace — in development
 
 Build after two priced written pilot commitments and at least one feasible approval path, unless the user explicitly revises that validation gate.
 
