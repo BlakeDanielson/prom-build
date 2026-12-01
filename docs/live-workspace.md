@@ -26,3 +26,11 @@ The browser suite covers the existing demo and the unconfigured organizer route 
 Not implemented: CSV import preview, event-scoped volunteers, agreements, contact verification, QR ticket issuance/revocation, transactional scans/audit/outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
 
 Next slice: provision hosted infrastructure and verify persistence/access, then CSV preview and volunteer authorization, followed by agreements and transactional attendance. SMS follows consent and outbox verification.
+
+## Hosted rollout — November 30, 2026
+
+Nightlight now has its own free Supabase project and production `/organizer` deployment. Public signup is disabled; the Auth site URL points to the production organizer route. Public connection credentials are configured in Vercel. The first organizer invitation has been issued and its organization membership provisioned.
+
+Hosted PostgreSQL checks passed for organization isolation, denied anonymous access, membership revocation and capacity. Four concurrent insert requests into a one-person synthetic event produced one accepted row and three capacity rejections. Supabase security advisors returned no findings. The synthetic concurrency membership is deactivated; its fixture records remain isolated pending cleanup (the deletion confirmation expired).
+
+The final release commit passes CI on Node 22. The deployed sign-in page was checked in Chrome. Still pending: the account holder accepts their invitation and sets their own password, then a signed-in browser save/reload/sign-out/sign-in verification. Database policy tests are not a substitute for this Auth/UI test. Real attendee entry and event-night operations remain gated by the unfinished features above.
