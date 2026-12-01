@@ -3,3 +3,5 @@
 .organizer-space textarea{resize:vertical;min-height:140px;margin-bottom:16px}.organizer-space-card{min-width:0}.roster-list li{overflow-wrap:anywhere}
 
 .door-panel{margin-top:32px;border-top:1px solid #dce5db;padding-top:12px}.door-panel button{margin-top:12px}.attendance-counts{background:#edf4ed;padding:16px;border-radius:12px}.door-panel .roster-list button{display:block}.organizer-space input[readonly]{font-family:monospace;font-size:12px}
+
+.ticket-card{text-align:center;background:white;color:#203c36;padding:24px;margin:24px 0;border:1px solid #dce5db;border-radius:12px}.ticket-card canvas{max-width:100%;height:auto!important}.qr-scanner{border:1px solid #dce5db;border-radius:12px;padding:18px;margin:20px 0}.qr-scanner label{margin-top:12px}.scanner-video{width:100%;max-height:380px;background:#142c23;border-radius:12px}.hidden-video{display:none}@media print{body *{visibility:hidden!important}.ticket-card,.ticket-card *{visibility:visible!important}.ticket-card{position:absolute;left:0;top:0;width:90%;border:0}}

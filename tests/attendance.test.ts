@@ -14,7 +14,7 @@ test('event passes and attendance enforce scope, revocation, transitions, replay
  const asVolunteer=async()=>db.exec(`reset role;set role anon;set request.jwt.claim.sub='';`);
  try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;insert into auth.users values('${user}'),('${otherUser}');`);
- for(const file of ['20261130035635_organizer_workspace.sql','20261201044636_volunteer_attendance.sql'])await db.exec(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+ for(const file of ['20261130035635_organizer_workspace.sql','20261201044636_volunteer_attendance.sql','20261201050657_qr_tickets.sql'])await db.exec(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
  await db.exec(`insert into organizations values('${org}','A'),('${otherOrg}','B');insert into memberships values('${org}','${user}','organizer',true),('${otherOrg}','${otherUser}','organizer',true);insert into events(id,organization_id,name,venue,event_date,capacity) values('${event}','${org}','Rehearsal','Hall','2027-04-30',10),('${otherEvent}','${otherOrg}','Other','Hall','2027-04-30',10);insert into attendees(id,event_id,external_id,name) values('${attendee}','${event}','TEST-001','Fictional One'),('${second}','${event}','TEST-002','Fictional Two');`);
  await asOrganizer();
  await assert.rejects(rpc('create_volunteer_pass',[otherEvent,'Wrong event',1]));
@@ -50,6 +50,33 @@ test('event passes and attendance enforce scope, revocation, transitions, replay
  await asOrganizer();const expired=await rpc('create_volunteer_pass',[event,'Expired',1]);
  await db.exec(`reset role;update volunteer_passes set created_at=now()-interval '2 hours',expires_at=now()-interval '1 hour' where id='${expired.id}'`);
  await asVolunteer();await assert.rejects(rpc('door_snapshot',[event,expired.token]));
+ await asOrganizer();
+ await assert.rejects(rpc('issue_ticket',[otherEvent,second]));
+ const ticket=await rpc('issue_ticket',[event,second]);assert.match(ticket.credential,/^nightlight:v1:[a-f0-9]{64}$/);
+ await assert.rejects(db.query('select token_hash from tickets'));
+ const qrPass=await rpc('create_volunteer_pass',[event,'QR volunteer',1]);
+ await asVolunteer();
+ await assert.rejects(rpc('issue_ticket',[event,second]));
+ await assert.rejects(db.query('select * from tickets'));
+ await assert.rejects(rpc('resolve_ticket',[event,ticket.credential,null]));
+ await assert.rejects(rpc('resolve_ticket',[otherEvent,ticket.credential,qrPass.token]));
+ await assert.rejects(rpc('resolve_ticket',[event,'nightlight:v1:'+ '0'.repeat(64),qrPass.token]));
+ assert.equal((await rpc('resolve_ticket',[event,ticket.credential,qrPass.token])).id,second);
+ // Revocation after lookup must also block confirmation.
+ await asOrganizer();await rpc('revoke_ticket',[event,second]);await asVolunteer();
+ await assert.rejects(rpc('record_ticket_attendance',[event,ticket.credential,'check_in',0,crypto.randomUUID(),qrPass.token]));
+ await asOrganizer();const replacement=await rpc('issue_ticket',[event,second]);await asVolunteer();
+ await assert.rejects(rpc('resolve_ticket',[event,ticket.credential,qrPass.token]));
+ const qrRequest=crypto.randomUUID();
+ assert.equal((await rpc('record_ticket_attendance',[event,replacement.credential,'check_in',0,qrRequest,qrPass.token])).outcome,'saved');
+ assert.equal((await rpc('record_ticket_attendance',[event,replacement.credential,'check_in',0,qrRequest,qrPass.token])).outcome,'replayed');
+ await assert.rejects(rpc('record_ticket_attendance',[event,replacement.credential,'check_in',0,crypto.randomUUID(),qrPass.token]));
+ await asOrganizer();const newer=await rpc('issue_ticket',[event,second]);await asVolunteer();
+ await assert.rejects(rpc('resolve_ticket',[event,replacement.credential,qrPass.token]));
+ assert.equal((await rpc('resolve_ticket',[event,newer.credential,qrPass.token])).version,1);
+ await rpc('record_ticket_attendance',[event,newer.credential,'check_out',1,crypto.randomUUID(),qrPass.token]);
+ await asOrganizer();await assert.rejects(rpc('issue_ticket',[event,second]));
+ assert.equal((await db.query('select * from attendance_log where ticket_id is not null')).rows.length,2);
  await asOrganizer();const revokedIssuer=await rpc('create_volunteer_pass',[event,'Revoked issuer',1]);
  await db.exec(`reset role;update memberships set active=false where user_id='${user}'`);
  await asVolunteer();await assert.rejects(rpc('door_snapshot',[event,revokedIssuer.token]));
