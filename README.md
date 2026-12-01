@@ -41,3 +41,7 @@ Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` only when using an existing local browser. 
 GitHub Actions runs on pushes and pull requests. Vercel builds this Next.js app from the repository root on Node 22. Review the exact commit and successful checks before release. Sales-contact lists and private business materials remain outside this public repository.
 
 `app/` holds the UI; `lib/demo.ts` owns state transitions; `tests/` covers behavior and browser journeys. Fonts are self-hosted. Persistence, cross-device synchronization, and authenticated tenants are future milestones, not existing demo features.
+
+## Organizer workspace
+
+The first live-platform slice is at `/organizer`. See [setup, verification and current limits](docs/live-workspace.md). Hosted configuration is required; missing credentials show a setup screen and never fall back to demo storage.

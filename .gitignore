@@ -8,3 +8,7 @@ test-results/
 
 .vercel/
 .DS_Store
+
+!.env.example
+
+supabase/.temp/
