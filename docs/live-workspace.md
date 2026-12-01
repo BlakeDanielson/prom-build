@@ -23,9 +23,9 @@ Event capacity is 1–200. A database trigger locks the event before admitting a
 
 The browser suite covers the existing demo and the unconfigured organizer route on desktop/mobile. A build without hosted credentials cannot prove sign-in or durable hosted storage.
 
-Not implemented: agreements, contact verification, QR ticket issuance/revocation or camera scanning, notification outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
+Not implemented: agreements, contact verification, notification outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
 
-Next slice: agreements and ticket eligibility, followed by QR ticket issuance. SMS follows consent and outbox verification.
+Next slice: agreements, ticket eligibility and delivery. SMS follows consent and outbox verification.
 
 ## Hosted rollout — November 30, 2026
 
@@ -58,3 +58,13 @@ Public RPCs are invoker wrappers. Narrow private security-definer functions impl
 Verification: embedded PostgreSQL tests cover cross-event access, anonymous table denial, privilege escalation, token-hash secrecy, expired/revoked passes, issuer revocation, forged log writes, invalid transitions, stale versions and same-request replay. Desktop/mobile browser tests exercise confirmation, lost-response retry with the same request UUID, offline blocking, departure and revoked-access clearing. Four hosted requests for the same fictional check-in produced exactly one log row. The migration is applied to Nightlight.
 
 Supabase advisors reported no new schema findings. An existing Auth warning remains: leaked-password protection is disabled. See [Supabase remediation](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). No paid plan change was made.
+
+## QR tickets and scanning
+
+Organizers can issue a ticket per attendee, download its QR as a PNG, or print the ticket card. Each QR contains only `nightlight:v1:` plus a random 244-bit credential, with no name, contact details or volunteer access. Only a hash is stored. The code is shown once; replacing a lost code revokes its predecessor. Revocation invalidates the QR, not the attendee's roster record. Authorized staff can still use roster lookup after independently verifying identity. Issuance does not attest payment or waiver completion.
+
+Door staff choose check-in or checkout mode. Camera scanning (rear-camera preference), local PNG/JPEG/WebP decoding and pasted/USB scanner input all resolve through the same authorized database lookup. Cameras start only on a user click, stop after a detected code, and stop when the page is hidden, disabled or unmounted. Images are decoded locally and not uploaded. Camera permission denial leaves image and roster fallbacks available.
+
+A successful scan opens confirmation; it never automatically changes attendance or toggles to checkout. Ticket validity is rechecked under the attendee lock when saving, so replacement or revocation between lookup and confirmation blocks the write. Duplicate QR requests use the existing request-ID and version protections. Ticket references are recorded in the audit log. Replacement preserves attendance; departed attendees cannot receive new tickets, and re-entry remains disabled.
+
+Tests extend the PostgreSQL suite with ticket secrecy, cross-event authorization, replacement, revocation between lookup and save, QR replay, duplicate scans and retained attendance state. Desktop/mobile browser checks decode real QR pixels from synthetic camera frames and PNG uploads, verify camera denial fallback and prevent duplicate scans from switching direction. Physical phone-camera focusing and printed-ticket conditions still need an on-device rehearsal.
