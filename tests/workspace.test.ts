@@ -28,7 +28,15 @@ test('database enforces organization isolation, revocation, capacity and duplica
  await assert.rejects(db.exec(`insert into events(organization_id,name,venue,event_date,capacity) values ('10000000-0000-0000-0000-000000000002','Intrusion','Hall','2027-04-30',2)`));
  await db.exec(`insert into events(id,organization_id,name,venue,event_date,capacity) values ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Prom','Hall','2027-04-30',2)`);
  const add = (id:string) => db.query(`insert into attendees(event_id,external_id,name) values ('20000000-0000-0000-0000-000000000001',$1,'Fictional person')`,[id]);
- await add('A'); await assert.rejects(add('A')); await add('B'); await assert.rejects(add('C'));
+ await add('A'); await assert.rejects(add('A'));
+ // One remaining space: a two-row statement must roll back its first row too.
+ await assert.rejects(db.exec(`insert into attendees(event_id,external_id,name) values
+ ('20000000-0000-0000-0000-000000000001','B','Batch first'),
+ ('20000000-0000-0000-0000-000000000001','C','Batch second')`));
+ assert.equal((await db.query('select * from attendees')).rows.length,1);
+ await assert.rejects(db.exec(`insert into attendees(event_id,external_id,name) values
+ ('20000000-0000-0000-0000-000000000001','A','Existing ID')`));
+ await add('B'); await assert.rejects(add('C'));
  await assert.rejects(db.exec(`update events set organization_id = '10000000-0000-0000-0000-000000000002'`));
  await assert.rejects(db.exec(`insert into memberships values ('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','organizer',true)`));
  await db.exec(`set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'`);

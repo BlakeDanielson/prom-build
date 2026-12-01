@@ -19,13 +19,13 @@ Event capacity is 1–200. A database trigger locks the event before admitting a
 
 ## Verification and limits
 
-`npm test` runs the migration in embedded PostgreSQL (PGlite), with Supabase's auth UID function represented by a test fixture. It checks cross-organization reads/writes, membership self-escalation, ownership reassignment, revocation, anonymous access, capacity and duplicate IDs. This proves database-policy behavior locally, not hosted Auth integration or multi-connection concurrency. The migration still needs hosted verification and a simultaneous-insert capacity test in real Postgres.
+`npm test` runs the migration in embedded PostgreSQL (PGlite), with Supabase's auth UID function represented by a test fixture. It checks cross-organization reads/writes, membership self-escalation, ownership reassignment, revocation, anonymous access, capacity and duplicate IDs. This proves database-policy behavior locally, not hosted Auth integration or multi-connection concurrency. Hosted verification and a simultaneous-insert capacity test also passed; see rollout evidence below.
 
 The browser suite covers the existing demo and the unconfigured organizer route on desktop/mobile. A build without hosted credentials cannot prove sign-in or durable hosted storage.
 
-Not implemented: CSV import preview, event-scoped volunteers, agreements, contact verification, QR ticket issuance/revocation, transactional scans/audit/outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
+Not implemented: event-scoped volunteers, agreements, contact verification, QR ticket issuance/revocation, transactional scans/audit/outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
 
-Next slice: provision hosted infrastructure and verify persistence/access, then CSV preview and volunteer authorization, followed by agreements and transactional attendance. SMS follows consent and outbox verification.
+Next slice: event-scoped volunteer authorization, followed by agreements and transactional attendance. SMS follows consent and outbox verification.
 
 ## Hosted rollout — November 30, 2026
 
@@ -33,4 +33,12 @@ Nightlight now has its own free Supabase project and production `/organizer` dep
 
 Hosted PostgreSQL checks passed for organization isolation, denied anonymous access, membership revocation and capacity. Four concurrent insert requests into a one-person synthetic event produced one accepted row and three capacity rejections. Supabase security advisors returned no findings. The synthetic concurrency membership is deactivated; its fixture records remain isolated pending cleanup (the deletion confirmation expired).
 
-The final release commit passes CI on Node 22. The deployed sign-in page was checked in Chrome. Still pending: the account holder accepts their invitation and sets their own password, then a signed-in browser save/reload/sign-out/sign-in verification. Database policy tests are not a substitute for this Auth/UI test. Real attendee entry and event-night operations remain gated by the unfinished features above.
+The final release commit passes CI on Node 22. The deployed sign-in page was checked in Chrome. The account holder accepted their invitation and set a password. A signed-in browser test created a fictional event and attendee, reloaded successfully, and rejected a duplicate roster ID without changing the roster. A fresh password sign-in after sign-out remains untested. Database policy tests are not a substitute for this Auth/UI test. Real attendee entry and event-night operations remain gated by the unfinished features above.
+
+## Roster import
+
+Organizers can paste a spreadsheet CSV with exactly `external_id,name` headers (either order), review every record, then explicitly confirm the import. Limits are 200 records and 100,000 characters. Quoted fields, escaped quotes, CRLF and a UTF-8 BOM are supported. Blank required fields, malformed CSV and repeated IDs within a file are rejected. Matching existing records are skipped; a different name for an existing ID blocks the import.
+
+Confirmation refetches the saved roster before checking capacity and duplicates. New rows are inserted in one transaction; the database capacity lock and unique constraint protect against concurrent writers. A failed batch rolls back completely. After a connection interruption, previewing again reconciles already-saved rows without overwriting them. No schema change or additional paid service is required.
+
+Unit tests cover CSV parsing and reconciliation. Embedded PostgreSQL verifies rollback of an oversized multi-row import. Auth refreshes preserve the selected event; loading states distinguish pending data from an empty workspace.
