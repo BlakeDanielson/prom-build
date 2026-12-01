@@ -4,7 +4,7 @@ The user authorized beginning implementation on November 29, 2026, superseding t
 
 ## Implemented
 
-`/organizer` is separate from the synthetic demo at `/`. It uses Supabase Auth password sign-in for pre-provisioned accounts, organization membership, saved events and attendee records. There is no service-role key in the app. Every database operation runs with the signed-in user's token and is checked by row-level security. Memberships can only be provisioned by an administrator, and revocation is checked on each database request. The first slice supports organizer roles only; volunteers must not be provisioned as organizers.
+`/organizer` is separate from the synthetic demo at `/`. It uses Supabase Auth password sign-in for pre-provisioned accounts, organization membership, saved events and attendee records. There is no service-role key in the app. Every database operation runs with the signed-in user's token and is checked by row-level security. Memberships can only be provisioned by an administrator, and revocation is checked on each database request. Organizers use accounts; volunteers use individually named, expiring event-specific bearer passes. Volunteers must not be provisioned as organizers.
 
 Event capacity is 1–200. A database trigger locks the event before admitting another roster row. Duplicate organizer roster IDs are rejected per event. Roster creation records neither consent nor admission eligibility. Attendee editing/deletion and membership management are not exposed to clients. Event name is the only update-granted event column; ownership and capacity cannot be reassigned by a client.
 
@@ -23,9 +23,9 @@ Event capacity is 1–200. A database trigger locks the event before admitting a
 
 The browser suite covers the existing demo and the unconfigured organizer route on desktop/mobile. A build without hosted credentials cannot prove sign-in or durable hosted storage.
 
-Not implemented: event-scoped volunteers, agreements, contact verification, QR ticket issuance/revocation, transactional scans/audit/outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
+Not implemented: agreements, contact verification, QR ticket issuance/revocation or camera scanning, notification outbox, SMS, closeout exports or retention jobs. Do not run a real event on this slice. The public demo continues to simulate those flows.
 
-Next slice: event-scoped volunteer authorization, followed by agreements and transactional attendance. SMS follows consent and outbox verification.
+Next slice: agreements and ticket eligibility, followed by QR ticket issuance. SMS follows consent and outbox verification.
 
 ## Hosted rollout — November 30, 2026
 
@@ -42,3 +42,19 @@ Organizers can paste a spreadsheet CSV with exactly `external_id,name` headers (
 Confirmation refetches the saved roster before checking capacity and duplicates. New rows are inserted in one transaction; the database capacity lock and unique constraint protect against concurrent writers. A failed batch rolls back completely. After a connection interruption, previewing again reconciles already-saved rows without overwriting them. No schema change or additional paid service is required.
 
 Unit tests cover CSV parsing and reconciliation. Embedded PostgreSQL verifies rollback of an oversized multi-row import. Auth refreshes preserve the selected event; loading states distinguish pending data from an empty workspace.
+
+## Volunteer access and live attendance — November 30, 2026
+
+Organizers create one named private bearer link per volunteer/device, valid for 1, 12 or 24 hours. Links grant only the selected event's roster read and attendance recording; they cannot create events, edit rosters or create other passes. No volunteer account or email provider is required. Share privately: a label identifies the pass, not a verified human identity. Create links on the event day. Revoke lost or unused links in the organizer workspace. Revoking the issuing organizer's membership also invalidates their passes.
+
+Tokens contain two random UUIDs (244 random bits), are stored only as SHA-256 hashes in PostgreSQL, and are returned once. The browser receives the token in a URL fragment, removes it from the address bar, and keeps it in tab session storage until the volunteer ends the device session. That button clears local access; organizer revocation invalidates the link itself. The volunteer client does not inherit an organizer's browser login.
+
+The `/door` screen offers name/roster-ID search and explicit confirmation of check-in or checkout. It refreshes every ten seconds and offers a manual refresh. The database locks the attendee, checks event/pass authorization, validates the expected attendance version and appends a timestamped log in one transaction. Transitions are not-arrived → inside → departed. Checkout is final; re-entry and record corrections are not supported. The record captures an organizer user ID or volunteer pass ID plus its label. Organizers can review the attendance history.
+
+A request UUID makes a retry idempotent after an uncertain network response. Until resolved, the screen blocks other actions. Offline devices cannot confirm or queue attendance. Background data responses cannot overwrite a newer result. Failed refreshes clear the displayed roster. Revocation/expiry is checked on every database call; a device may display its previous snapshot until the next refresh, but cannot make a new authorized write. No attendance action sends a parent notification or proves ticket/waiver eligibility.
+
+Public RPCs are invoker wrappers. Narrow private security-definer functions implement the intentional bearer-pass authorization boundary with a pinned empty search path; no service key is used in clients. Table writes are denied to clients, and table reads remain organizer-only under RLS. Private helpers that bypass RLS are not exposed through the Data API.
+
+Verification: embedded PostgreSQL tests cover cross-event access, anonymous table denial, privilege escalation, token-hash secrecy, expired/revoked passes, issuer revocation, forged log writes, invalid transitions, stale versions and same-request replay. Desktop/mobile browser tests exercise confirmation, lost-response retry with the same request UUID, offline blocking, departure and revoked-access clearing. Four hosted requests for the same fictional check-in produced exactly one log row. The migration is applied to Nightlight.
+
+Supabase advisors reported no new schema findings. An existing Auth warning remains: leaked-password protection is disabled. See [Supabase remediation](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). No paid plan change was made.
