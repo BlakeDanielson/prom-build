@@ -12,7 +12,7 @@ test('volunteer confirms in/out, retries the same request, and loses access on r
   const body=route.request().postDataJSON();expect(body.p_event).toBe(event);expect(body.p_token).toBe(token);
   if(revoked){await route.fulfill({status:403,json:{code:'42501',message:'Access unavailable'}});return;}
   if(route.request().url().endsWith('/door_snapshot')){
-   await route.fulfill({json:{event:{name:'Fictional rehearsal',venue:'Test hall'},operator:'Test volunteer',as_of:new Date().toISOString(),attendees:[{id:'30000000-0000-0000-0000-000000000001',name:'Fictional Guest',external_id:'TEST-001',version,status:['not_arrived','inside','departed'][version],checked_in_at:version?new Date().toISOString():null,checked_out_at:version===2?new Date().toISOString():null}]}});return;
+   await route.fulfill({json:{event:{name:'Fictional rehearsal',venue:'Test hall'},operator:'Test volunteer',as_of:new Date().toISOString(),attendees:[{id:'30000000-0000-0000-0000-000000000001',name:'Fictional Guest',external_id:'TEST-001',version,admission_status:'cleared',status:['not_arrived','inside','departed'][version],checked_in_at:version?new Date().toISOString():null,checked_out_at:version===2?new Date().toISOString():null}]}});return;
   }
   requests.push(body.p_request);
   if(firstAttempt){firstAttempt=false;version=1;await route.abort();return;}

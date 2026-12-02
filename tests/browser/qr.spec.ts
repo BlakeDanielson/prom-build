@@ -12,7 +12,7 @@ test('camera decodes QR pixels, stops, and duplicate scans cannot toggle attenda
   }});
  },{svg});
  let version=0,resolves=0,saves=0;
- const person=()=>({id:'30000000-0000-0000-0000-000000000001',name:'QR Fictional Guest',external_id:'QR-001',version,status:['not_arrived','inside','departed'][version],checked_in_at:version?new Date().toISOString():null,checked_out_at:version===2?new Date().toISOString():null});
+ const person=()=>({id:'30000000-0000-0000-0000-000000000001',name:'QR Fictional Guest',external_id:'QR-001',version,admission_status:'cleared',status:['not_arrived','inside','departed'][version],checked_in_at:version?new Date().toISOString():null,checked_out_at:version===2?new Date().toISOString():null});
  await page.route('**/rest/v1/rpc/*',async route=>{
   const args=route.request().postDataJSON(),name=route.request().url().split('/').pop();expect(args.p_token).toBe(pass);expect(args.p_event).toBe(event);
   if(name==='door_snapshot'){await route.fulfill({json:{event:{name:'QR rehearsal',venue:'Hall'},operator:'Test volunteer',as_of:new Date().toISOString(),attendees:[person()]}});return;}

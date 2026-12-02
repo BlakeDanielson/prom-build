@@ -14,9 +14,10 @@ test('event passes and attendance enforce scope, revocation, transitions, replay
  const asVolunteer=async()=>db.exec(`reset role;set role anon;set request.jwt.claim.sub='';`);
  try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;insert into auth.users values('${user}'),('${otherUser}');`);
- for(const file of ['20261130035635_organizer_workspace.sql','20261201044636_volunteer_attendance.sql','20261201050657_qr_tickets.sql'])await db.exec(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+ for(const file of ['20261130035635_organizer_workspace.sql','20261201044636_volunteer_attendance.sql','20261201050657_qr_tickets.sql','20261202230000_admission_readiness.sql'])await db.exec(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
  await db.exec(`insert into organizations values('${org}','A'),('${otherOrg}','B');insert into memberships values('${org}','${user}','organizer',true),('${otherOrg}','${otherUser}','organizer',true);insert into events(id,organization_id,name,venue,event_date,capacity) values('${event}','${org}','Rehearsal','Hall','2027-04-30',10),('${otherEvent}','${otherOrg}','Other','Hall','2027-04-30',10);insert into attendees(id,event_id,external_id,name) values('${attendee}','${event}','TEST-001','Fictional One'),('${second}','${event}','TEST-002','Fictional Two');`);
  await asOrganizer();
+ for(const id of [attendee,second])await rpc('set_admission_review',[event,id,'cleared','Verified external permissions',0,crypto.randomUUID()]);
  await assert.rejects(rpc('create_volunteer_pass',[otherEvent,'Wrong event',1]));
  await assert.rejects(rpc('create_volunteer_pass',[event,'Too long',25]));
  const pass=await rpc('create_volunteer_pass',[event,'Fictional door volunteer',1]);
