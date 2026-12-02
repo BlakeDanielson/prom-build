@@ -4,6 +4,8 @@ import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
 import { validateEvent } from '@/lib/live/validation';
 import { parseRosterCsv, previewRosterImport, type RosterEntry } from '@/lib/live/roster-import';
+import EventOverview from './event-overview';
+import {ArrowLeft,ScanLine,LayoutDashboard,Users,Activity,Settings,Moon} from 'lucide-react';
 import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import AttendanceHistory from './attendance-history';
@@ -28,6 +30,13 @@ export default function Workspace() {
   const [events, setEvents] = useState<Event[]>([]);
   const [active, setActive] = useState<Event | null>(null);
   const [roster, setRoster] = useState<Person[]>([]);
+  const [view,setView]=useState<'overview'|'attendees'|'team'|'activity'|'settings'|'scanner'>('overview');
+  const [person,setPerson]=useState<Person|null>(null),[query,setQuery]=useState('');
+  const [account,setAccount]=useState(false),[create,setCreate]=useState(false),[add,setAdd]=useState(false),[importing,setImporting]=useState(false);
+  const [doorLocked,setDoorLocked]=useState(false);
+  function navigate(next:typeof view){if(doorLocked)return;setAccount(false);setPerson(null);setView(next);setNotice('');window.scrollTo(0,0);}
+  function choose(event:Event){if(doorLocked)return;setActive(event);setView('overview');setPerson(null);setCreate(false);setNotice('');}
+
 
   useEffect(() => {
     if (!db) return;
@@ -38,7 +47,7 @@ export default function Workspace() {
       setUser(session?.user ?? null);
       if (identity.current !== (session?.user.id ?? null)) {
         identity.current = session?.user.id ?? null;
-        setActive(null); setRoster([]); setEvents([]); setOrganizations([]); setLoadedUser(null);
+        setActive(null); setPerson(null); setRoster([]); setEvents([]); setOrganizations([]); setLoadedUser(null);
       }
       setReady(true);
     });
@@ -99,7 +108,7 @@ export default function Workspace() {
     try {
       const result = await db.from('events').insert({...input, organization_id: String(form.get('organization'))}).select().single();
       if (result.error) { setNotice('Event was not saved. Check your access and connection before trying again.'); return; }
-      setEvents(previous => [...previous,result.data]); setActive(result.data); element.reset(); setNotice('Event saved.');
+      setEvents(previous => [...previous,result.data]); setActive(result.data); setView('overview');setPerson(null);setCreate(false); element.reset(); setNotice('Event saved.');
     } catch { setNotice('Connection interrupted. Reload to check whether the event saved before retrying.'); } finally { setBusy(false); }
   }
   async function addAttendee(e: FormEvent<HTMLFormElement>) {
@@ -111,7 +120,7 @@ export default function Workspace() {
     try {
       const {data,error} = await db.from('attendees').insert({event_id: active.id, name, external_id}).select('id,name,external_id').single();
       if (error) { setNotice(error.code === '23505' ? 'That roster ID is already saved for this event.' : 'Attendee was not saved. Check capacity, access and connection.'); return; }
-      setRoster(previous => [...previous,data]); element.reset(); setNotice('Attendee saved. This does not record an agreement or grant admission.');
+      setRoster(previous => [...previous,data]); setAdd(false);element.reset(); setNotice('Attendee saved. This does not record an agreement or grant admission.');
     } catch { setNotice('Connection interrupted. Reload and check this roster ID before retrying.'); } finally { setBusy(false); }
   }
   function reviewCsv() {
@@ -134,7 +143,7 @@ export default function Workspace() {
       if (!plan.additions.length) { setNotice('All these attendees are already saved. Nothing was changed.'); setPreview(null); return; }
       const result = await db.from('attendees').insert(plan.additions.map(person => ({...person, event_id: active.id}))).select('id,name,external_id');
       if (result.error) throw new Error('Import was not confirmed. Refresh and preview again to check capacity, duplicate IDs and access.');
-      setRoster([...current.data, ...result.data]); setPreview(null); setCsv('');
+      setRoster([...current.data, ...result.data]); setPreview(null); setCsv('');setImporting(false);
       setNotice(`${result.data.length} attendees imported. ${plan.skipped} already saved attendees skipped.`);
     } catch (error) {
       setPreview(null);
@@ -145,23 +154,31 @@ export default function Workspace() {
     if (!db) return;
     const {error} = await db.auth.signOut();
     if (error) { setNotice('Sign-out failed. Please try again before leaving this device.'); return; }
-    setUser(null); setActive(null); setRoster([]); setEvents([]); setOrganizations([]); setNotice('Signed out.');
+    setUser(null); setActive(null); setPerson(null); setRoster([]); setEvents([]); setOrganizations([]); setNotice('Signed out.');
   }
 
-  return <main className="organizer-space">
-    <header className="organizer-space-header"><a href="/">☾ Nightlight</a><span>Organizer workspace</span>{user && <button disabled={busy} onClick={signOut}>Sign out</button>}</header>
-    <section className="organizer-space-intro"><p className="organizer-space-eyebrow">A calmer event starts here</p><h1>{user ? 'Your events, together.' : 'Welcome, organizers.'}</h1><p>Prepare your event and keep your roster in one place.</p></section>
-    <p className="organizer-space-banner">Early access · Live roster and attendance storage. Agreements and parent notifications are not enabled. Use fictional attendees until your pilot is approved.</p>
-    {user && <details className="organizer-space-card"><summary>Set or change your password</summary><p>First time here? Set a password so you can return to this workspace.</p><form onSubmit={savePassword}><label>New password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} required /></label><label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label><button disabled={busy}>Save password</button></form></details>}
-    {notice && <p role="status" className="organizer-space-notice">{notice}</p>}
-    {!db ? <section className="organizer-space-card"><h2>Workspace setup is in progress</h2><p>Organizer sign-in will be available once the secure database is connected.</p><a href="/">Explore the interactive demo →</a></section>
-    : !ready ? <p role="status">Checking your sign-in…</p>
-    : !user ? <section className="organizer-space-card"><h2>Sign in to your workspace</h2><p>Access is by invitation. Contact your event organizer if you need an account or password reset.</p><form onSubmit={signIn}><label>Email<input name="email" type="email" autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form></section>
-    : loadedUser !== user.id ? <p role="status">Loading your workspace… If this persists, reload to retry.</p>
-    : <div className="organizer-space-columns"><section className="organizer-space-card"><h2>Saved events</h2>{!events.length && <p>No events yet. Create your first event below.</p>}<div className="event-list">{events.map(event => <button disabled={busy} key={event.id} aria-pressed={active?.id === event.id} onClick={() => {setActive(event); setNotice('');}}><strong>{event.name}</strong><span>{event.event_date} · {event.venue}</span></button>)}</div>
-      {organizations.length ? <><h2>Create an event</h2><form onSubmit={createEvent}><label>Organization<select name="organization">{organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label><label>Event name<input name="name" maxLength={120} required /></label><label>Venue<input name="venue" maxLength={200} required /></label><label>Event date<input name="date" type="date" required /></label><label>Attendee limit<input name="capacity" type="number" min={1} max={200} defaultValue={200} required /></label><button disabled={busy}>Save event</button></form></> : <p>Your account has no organization access. Ask your organizer to add you; signing in alone does not grant access to events.</p>}
-    </section><section className="organizer-space-card">{active ? <><p className="organizer-space-eyebrow">{active.event_date} · {active.venue}</p><h2>{active.name}</h2><p>{loadedEvent !== active.id ? 'Loading roster…' : roster.length} of {active.capacity} attendees saved</p><h3>Add an attendee</h3><form onSubmit={addAttendee}><label>Organizer roster ID<input name="external_id" maxLength={80} required /></label><label>Attendee name<input name="name" maxLength={120} required /></label><button disabled={busy || loadedEvent !== active.id}>Save attendee</button></form><h3>Import a roster</h3><p>Paste CSV exported from a spreadsheet with exactly two headers: <code>external_id,name</code>. Existing matching records are skipped; conflicting IDs must be corrected.</p><label>Roster CSV<textarea rows={6} maxLength={100000} disabled={busy} value={csv} onChange={e => {setCsv(e.target.value); setPreview(null);}} placeholder={'external_id,name\nTEST-002,Fictional Attendee Two'} /></label><button disabled={busy || loadedEvent !== active.id || !csv.trim()} onClick={reviewCsv}>Preview import</button>
+  const scanner=view==='scanner'&&!!active;
+  return <main className={`organizer-space ${scanner?'scanner-workspace':''}`}>
+    <header className="organizer-space-header"><span className="live-brand"><Moon aria-hidden="true"/> Nightlight</span><span>{scanner?'Door scanner':'Organizer workspace'}</span><button className="secondary-button" disabled={busy||doorLocked} onClick={()=>setAccount(!account)}>Account</button></header>
+    {account&&<section className="organizer-space-card account-panel"><h2>Account</h2><p>{user?.email}</p>{user?<><details><summary>Set or change your password</summary><form onSubmit={savePassword}><label>New password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} required /></label><label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label><button disabled={busy}>Save password</button></form></details><button disabled={busy||doorLocked} onClick={signOut}>Sign out</button></>:<p>Sign in below to manage your account.</p>}<button className="secondary-button" onClick={()=>setAccount(false)}>Close account</button></section>}
+    <p className="organizer-space-banner">Early access · Use fictional attendees until your pilot is approved. Agreements and parent notifications are not enabled.</p>
+    {notice&&<p role="status" className="organizer-space-notice">{notice}</p>}
+    {!db?<section className="organizer-space-card"><h1>Workspace setup is in progress</h1><a href="/">Explore the interactive demo</a></section>
+    :!ready?<p role="status">Checking your sign-in…</p>
+    :!user?<section className="organizer-space-card signin-card"><h1>Welcome, organizers.</h1><p>Sign in to prepare your event and manage attendance. Access is by invitation.</p><form onSubmit={signIn}><label>Email<input name="email" type="email" autoComplete="username" required/></label><label>Password<input name="password" type="password" autoComplete="current-password" required/></label><button disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form><p>Need access or a password reset? Contact your organizer.</p></section>
+    :loadedUser!==user.id?<p role="status">Loading your workspace… If this persists, reload to retry.</p>
+    :!active?<section className="event-picker"><div className="live-heading"><div><h1>Your events</h1><p>Choose an event to get started.</p></div>{organizations.length>0&&<button onClick={()=>setCreate(!create)}>Create event</button>}</div><div className="event-list">{events.map(event=><button key={event.id} onClick={()=>choose(event)}><strong>{event.name}</strong><span>{event.event_date} · {event.venue}</span></button>)}</div>{!events.length&&<p>No events saved yet.</p>}{!organizations.length&&<p>Your account has no organization access. Ask your organizer to add you.</p>}{create&&<section className="organizer-space-card"><h2>Create an event</h2><form onSubmit={createEvent}><label>Organization<select name="organization">{organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label><label>Event name<input name="name" maxLength={120} required /></label><label>Venue<input name="venue" maxLength={200} required /></label><label>Event date<input name="date" type="date" required /></label><label>Attendee limit<input name="capacity" type="number" min={1} max={200} defaultValue={200} required /></label><button disabled={busy}>Save event</button></form><button className="secondary-button" onClick={()=>setCreate(false)}>Cancel</button></section>}</section>
+    :scanner?<><button className="text-button scanner-back" disabled={doorLocked} onClick={()=>navigate('overview')}><ArrowLeft aria-hidden="true"/> Exit scanner</button><DoorPanel db={db} eventId={active.id} onLockChange={setDoorLocked}/></>
+    :<div className="live-shell"><nav className="live-nav" aria-label="Event navigation"><button className="event-switch" onClick={()=>{setActive(null);setPerson(null);}}><ArrowLeft aria-hidden="true"/> All events</button>{([['overview','Overview',LayoutDashboard],['attendees','Attendees',Users],['team','Team',Users],['activity','Activity',Activity],['settings','Settings',Settings]] as const).map(([key,label,Icon])=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Icon aria-hidden="true"/>{label}</button>)}</nav><div className="live-content"><div className="live-heading"><div><h1>{person?person.name:view==='overview'?active.name:view==='settings'?'Event details':view.charAt(0).toUpperCase()+view.slice(1)}</h1><p>{person?person.external_id:active.event_date} · {view==='overview'?active.venue:active.name}</p></div><button onClick={()=>navigate('scanner')}><ScanLine aria-hidden="true"/> Open scanner</button></div>
+    {loadedEvent!==active.id?<p role="status">Loading roster…</p>:<>
+    {view==='overview'&&<EventOverview key={active.id} db={db} eventId={active.id} roster={roster} capacity={active.capacity} onAttendees={()=>navigate('attendees')} onTeam={()=>navigate('team')}/>}
+    {view==='attendees'&&(person?<><button className="text-button" onClick={()=>setPerson(null)}><ArrowLeft aria-hidden="true"/> Back to attendees</button><div className="live-grid attendee-grid"><section className="organizer-space-card"><Tickets key={person.id} db={db} eventId={active.id} eventName={active.name} roster={roster} attendeeId={person.id}/></section><section className="organizer-space-card"><AttendanceHistory key={person.id} db={db} eventId={active.id} roster={roster} attendeeId={person.id} expanded/><p className="live-note">Checkout is final. Re-entry and record corrections are not available.</p></section></div></>:<><div className="roster-toolbar"><label>Search attendees<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name or roster ID"/></label><button onClick={()=>{setAdd(!add);setImporting(false);}}>Add attendee</button><button className="secondary-button" onClick={()=>{setImporting(!importing);setAdd(false);}}>Import roster</button></div>{add&&<section className="organizer-space-card"><h2>Add an attendee</h2><form onSubmit={addAttendee}><label>Organizer roster ID<input name="external_id" maxLength={80} required /></label><label>Attendee name<input name="name" maxLength={120} required /></label><button disabled={busy || loadedEvent !== active.id}>Save attendee</button></form><button className="secondary-button" onClick={()=>setAdd(false)}>Cancel</button></section>}{importing&&<section className="organizer-space-card"><h2>Import a roster</h2><p>Paste CSV exported from a spreadsheet with exactly two headers: <code>external_id,name</code>. Existing matching records are skipped; conflicting IDs must be corrected.</p><label>Roster CSV<textarea rows={6} maxLength={100000} disabled={busy} value={csv} onChange={e => {setCsv(e.target.value); setPreview(null);}} placeholder={'external_id,name\nTEST-002,Fictional Attendee Two'} /></label><button disabled={busy || loadedEvent !== active.id || !csv.trim()} onClick={reviewCsv}>Preview import</button>
       {preview && <section aria-label="Import preview"><h4>Review {preview.length} records</h4><p>Already saved matching records will be skipped. No existing names will change.</p><ul className="roster-list">{preview.map(person => <li key={person.external_id}><strong>{person.name}</strong><span>{person.external_id} · {roster.some(saved => saved.external_id === person.external_id) ? 'Already saved' : 'New attendee'}</span></li>)}</ul><button disabled={busy} onClick={importCsv}>{busy ? 'Importing…' : 'Confirm roster import'}</button></section>}
-      <Tickets key={`tickets-${active.id}`} db={db} eventId={active.id} eventName={active.name} roster={roster}/><VolunteerAccess key={`access-${active.id}`} db={db} eventId={active.id}/><DoorPanel key={`door-${active.id}`} db={db} eventId={active.id}/><AttendanceHistory key={`history-${active.id}`} db={db} eventId={active.id} roster={roster}/><h3>Roster</h3>{roster.length ? <ul className="roster-list">{roster.map(person => <li key={person.id}><strong>{person.name}</strong><span>{person.external_id}</span></li>)}</ul> : <p>{loadedEvent !== active.id ? 'Loading saved attendees…' : 'No attendees saved yet.'}</p>}</> : <><h2>Make room for a great night.</h2><p>Select an event to prepare its roster. Saved records will still be here when you return.</p></>}</section></div>}
+      <button className="secondary-button" onClick={()=>setImporting(false)}>Close import</button></section>}<section className="organizer-space-card"><h2>Roster</h2><p>{roster.length} of {active.capacity} attendees saved</p><ul className="roster-list">{roster.filter(p=>`${p.name} ${p.external_id}`.toLowerCase().includes(query.toLowerCase().trim())).map(p=><li key={p.id} className="attendee-row"><div><strong>{p.name}</strong><span>{p.external_id}</span></div><button className="secondary-button" onClick={()=>{setPerson(p);window.scrollTo(0,0);}}>View {p.name}</button></li>)}</ul>{!roster.length&&<p>No attendees saved yet. Add one or import your roster.</p>}{roster.length>0&&!roster.some(p=>`${p.name} ${p.external_id}`.toLowerCase().includes(query.toLowerCase().trim()))&&<p>No matching attendees.</p>}</section></>)}
+    {view==='team'&&<section className="organizer-space-card"><VolunteerAccess key={active.id} db={db} eventId={active.id}/></section>}
+    {view==='activity'&&<section className="organizer-space-card"><AttendanceHistory key={active.id} db={db} eventId={active.id} roster={roster} expanded/></section>}
+    {view==='settings'&&<section className="organizer-space-card"><h2>Saved event details</h2><dl className="event-facts"><div><dt>Name</dt><dd>{active.name}</dd></div><div><dt>Date</dt><dd>{active.event_date}</dd></div><div><dt>Venue</dt><dd>{active.venue}</dd></div><div><dt>Attendee limit</dt><dd>{active.capacity}</dd></div></dl><p>These details are read-only. Event editing is not available yet.</p></section>}
+    </>}
+    </div></div>}
   </main>;
 }

@@ -17,12 +17,14 @@ test('organizer exports a decodable PNG and prints only the ticket',async({page}
   else if(path.endsWith('/events'))await route.fulfill({json:[{id:event,organization_id:'org',name:'Export rehearsal',venue:'Test hall',event_date:'2027-04-30',capacity:3}]});
   else if(path.endsWith('/attendees'))await route.fulfill({json:[{id:person,name:'Export Fictional Guest',external_id:'EXPORT-001'}]});
   else if(path.endsWith('/tickets'))await route.fulfill({json:issued?[{attendee_id:person}]:[]});
+  else if(path.endsWith('/rpc/revoke_ticket')){issued=false;await route.fulfill({json:null});}
   else if(path.endsWith('/rpc/issue_ticket')){issued=true;await route.fulfill({json:{id:'ticket',credential}});}
   else if(path.endsWith('/rpc/door_snapshot'))await route.fulfill({json:{event:{name:'Export rehearsal'},operator:'Organizer',as_of:new Date().toISOString(),attendees:[]}});
   else await route.fulfill({json:[]});
  });
  await page.goto('/organizer');await page.getByRole('button',{name:/Export rehearsal/}).click();
- await page.getByRole('combobox',{name:'Ticket attendee',exact:true}).selectOption({label:'Export Fictional Guest · EXPORT-001'});
+ await page.getByRole('button',{name:'Attendees',exact:true}).click();
+ await page.getByRole('button',{name:'View Export Fictional Guest',exact:true}).click();
  await page.getByRole('button',{name:'Issue QR ticket',exact:true}).click();
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download QR image',exact:true}).click();const download=await downloadPromise;
  expect(download.suggestedFilename()).toBe('nightlight-ticket-EXPORT-001.png');
@@ -33,4 +35,10 @@ test('organizer exports a decodable PNG and prints only the ticket',async({page}
  await expect(page.getByRole('button',{name:'Save event',exact:true})).not.toBeVisible();
  await expect(page.locator('.ticket-card')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThan(1100);
+ await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:'Back to attendees',exact:true}).click();await page.getByRole('button',{name:'View Export Fictional Guest',exact:true}).click();
+ await expect(page.getByText(/Its original code cannot be retrieved/)).toBeVisible();await expect(page.locator('.ticket-card')).toHaveCount(0);
+ await page.getByRole('button',{name:'Revoke QR ticket',exact:true}).click();expect(issued).toBe(true);
+ await page.getByRole('button',{name:'Cancel revocation',exact:true}).click();expect(issued).toBe(true);
+ await page.getByRole('button',{name:'Revoke QR ticket',exact:true}).click();await page.getByRole('button',{name:'Confirm revocation',exact:true}).click();await expect(page.getByRole('button',{name:'Issue QR ticket',exact:true})).toBeVisible();expect(issued).toBe(false);
 });

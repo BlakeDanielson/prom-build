@@ -29,13 +29,18 @@ test('volunteer confirms in/out, retries the same request, and loses access on r
  await page.context().setOffline(false);
  await page.getByRole('button',{name:'Refresh attendance',exact:true}).click();
  await expect(page.getByText('Fictional rehearsal',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Find attendee',exact:true}).click();
  await page.getByRole('button',{name:'Check in Fictional Guest',exact:true}).click();
  expect(requests.length).toBe(0);
  await page.getByRole('button',{name:'Confirm check-in',exact:true}).click();
  await expect(page.getByRole('button',{name:'Retry unconfirmed action'})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'End this device session'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Find attendee',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Retry unconfirmed action'}).click();
  await expect(page.getByText(/check-in confirmed \(already saved\)/)).toBeVisible();
  expect(requests[0]).toBe(requests[1]);
+ await page.getByRole('button',{name:'Scan next ticket',exact:true}).click();
+ await page.getByRole('button',{name:'Find attendee',exact:true}).click();
  await page.getByRole('button',{name:'Check out Fictional Guest',exact:true}).click();
  await page.getByRole('button',{name:'Confirm check-out',exact:true}).click();
  await expect(page.getByText('TEST-001 · Departed',{exact:true})).toBeVisible();
