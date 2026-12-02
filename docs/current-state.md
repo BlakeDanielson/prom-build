@@ -1,6 +1,6 @@
 # Current state
 
-Updated December 2, 2026. Baseline: `1245cab` (PR #6, focused organizer/scanner redesign). This page describes implementation; deployment and device evidence are labeled separately.
+Updated December 2, 2026. Application release: `5fb2aedbb28e2f004cdcfa2af194782057df6dcc` (PRs #8 and #9). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application
 
@@ -20,16 +20,16 @@ The user confirmed physical iPhone scanning/check-in/checkout on the previous la
 
 Live guardian agreements, verified parent contacts, messaging consent, notification outbox/SMS, automated ticket delivery, payment processing, retention jobs, attendance corrections and re-entry. Demo versions do not establish live support. An 800-person/four-device pilot remains a future performance and operational target; current live capacity is 200.
 
-## Admission readiness — implemented locally, awaiting hosted rollout
+## Admission readiness — deployed
 
 The `codex/pilot-admission-readiness` change adds organizer-recorded Needs review / Cleared / On hold status, a reason/reference and append-only review history. Volunteers receive only the current status. All new check-ins, including manual roster lookup and QR confirmation, require clearance enforced under the attendee row lock. Changes do not undo arrival history or block checkout. Unreviewed existing attendees also start pending when the migration is applied.
 
-Local validation passes typecheck, production build, 16 unit/database tests and 30 desktop/mobile browser tests. This is an organizer attestation of an external process, not a captured signature, verified contact or payment. Applying `20261202230000_admission_readiness.sql` and deploying the matching UI are still required; no hosted rollout has been performed for this change. See [pilot readiness](pilot-readiness.md) for sequence and acceptance.
+Local validation passes typecheck, production build, 16 unit/database tests and 30 desktop/mobile browser tests. This is an organizer attestation of an external process, not a captured signature, verified contact or payment. The migration and matching UI are deployed; see the December 2 release evidence in the live workspace. See [pilot readiness](pilot-readiness.md) for sequence and acceptance.
 
 ## Next work
 
 1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Review and roll out admission readiness and recovery/export, then build ticket delivery. Confirm whether the pilot can use the organizer’s existing agreements.
+2. Build ticket delivery and audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
 3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
 4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
 
@@ -37,12 +37,18 @@ Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for con
 
 Blake wants a free first pilot and has no organizer selected yet. April 2027 is a planning target only; current scope is at most 200 attendees with external ticket sales. The future $1-per-paid-ticket fee remains a proposal.
 
-## Attendance recovery and closeout — implemented locally, awaiting rollout
+## Attendance recovery and closeout — deployed
 
-The recovery/export branch builds on admission readiness (PR #8). Before sending attendance, the scanner stores a minimal request marker in tab session storage, scoped to the event and operator. A reload blocks further attendance until explicit recovery confirms the original save or atomically cancels an absent request. Delayed writes for cancelled requests are rejected. Recovery uses the original operator's still-valid access, without retaining the QR credential. Unavailable or corrupt storage blocks new saves.
+PR #9 builds on admission readiness (PR #8); both are merged and deployed. Before sending attendance, the scanner stores a minimal request marker in tab session storage, scoped to the event and operator. A reload blocks further attendance until explicit recovery confirms the original save or atomically cancels an absent request. Delayed writes for cancelled requests are rejected. Recovery uses the original operator's still-valid access, without retaining the QR credential. Unavailable or corrupt storage blocks new saves.
 
 Activity now offers an organizer-only CSV snapshot of the complete roster, including no-shows, admission status, arrival/departure UTC timestamps and operator labels. It excludes private review notes and credentials and escapes spreadsheet formulas.
 
-This is same-tab reload recovery, not offline queuing or guaranteed recovery after closing a tab/browser or clearing storage. Revoked access still requires event-lead reconciliation; audited corrections and paper reconciliation remain open. Admission-review drafts/retries remain in memory. Apply admission readiness first, then `20261203000000_recovery_export.sql` with the matching UI during a coordinated scanner pause. Hosted and physical-device acceptance remain pending.
+This is same-tab reload recovery, not offline queuing or guaranteed recovery after closing a tab/browser or clearing storage. Revoked access still requires event-lead reconciliation; audited corrections and paper reconciliation remain open. Admission-review drafts/retries remain in memory. Both migrations are applied. Hosted database and browser acceptance passed as described below; physical-device and venue acceptance remain pending.
 
-Local verification: Node 22 typecheck and production build passed, with 19 unit/database tests and 38 desktop/mobile browser tests (57 total). Mobile export screenshot inspected. These results use embedded PostgreSQL and mocked browser traffic; no hosted migration, deployment or physical-device test was performed for this change.
+Local verification: Node 22 typecheck and production build passed, with 19 unit/database tests and 38 desktop/mobile browser tests (57 total). Mobile export screenshot inspected. These results use embedded PostgreSQL and mocked browser traffic; subsequent hosted results are recorded below; no physical-device test was performed for this release.
+
+## Hosted release acceptance — December 2, 2026
+
+Production [organizer](https://prom-build.vercel.app/organizer) serves application SHA `5fb2aed`, Vercel deployment `dpl_BndbGc6ppABZYP36N7jQXpja3Ph7`. Both PR heads passed before merge; exact merged-commit CI also passed. All 38 desktop/mobile browser journeys passed against the production bundle using synthetic API mocks. Separate real hosted checks passed for admission review/hold/clearance, confirmed check-in/out, downloaded five-row CSV, authorization boundaries and recovery/write contention in both orders. No captured browser errors or matching Vercel error/fatal logs were found.
+
+See [release evidence](live-workspace.md#release-acceptance--december-2-2026) for migration IDs, test scope and limitations. This is engineering acceptance, not approval for a real event.

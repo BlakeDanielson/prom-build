@@ -81,7 +81,7 @@ Validation: production build and type checking; 14 unit/database tests; 26 deskt
 
 The PR #6 delivery report also records a hosted synthetic rehearsal after deployment: event and attendee creation, ticket issuance, pasted-credential check-in/checkout, history and revocation, ending at 0 inside / 1 departed. The test credential was revoked and no parent messages were sent. This hosted rehearsal did not retest physical camera scanning. Source: [PR #6](https://github.com/BlakeDanielson/prom-build/pull/6).
 
-## Organizer admission readiness — pending rollout
+## Organizer admission readiness — deployed December 2
 
 The next migration adds `admission_reviews`, an organizer-readable, append-only history of status, short reason/reference, version, request ID, organizer user ID and server timestamp. Clients cannot directly insert/update/delete review rows. The organizer-only `admission_review` and `set_admission_review` RPCs enforce active membership, event/attendee matching, optimistic versions and idempotent retries. Raw review notes and reviewer IDs are never included in volunteer snapshots or ticket resolution.
 
@@ -89,16 +89,38 @@ The next migration adds `admission_reviews`, an organizer-readable, append-only 
 
 The attendee screen supports a review reason and explicit organizer attestation when clearing. Other navigation is disabled while an uncertain review write is awaiting replay. Refresh failure clears review details; changed versions invalidate the draft attestation. Review retries currently remain in memory and do not survive a forced reload. Volunteers see only status and an instruction to ask the organizer. The overview counts unarrived attendees without clearance.
 
-This does not collect an agreement, verify its signer, verify a contact or payment, or send a parent notification. Existing rollout history above describes earlier releases. This migration and UI have not been deployed to the hosted environment. Follow [the coordinated rollout checklist](pilot-readiness.md#admission-readiness-rollout); all existing unarrived attendees require explicit review after migration.
+This does not collect an agreement, verify its signer, verify a contact or payment, or send a parent notification. Existing rollout history above describes earlier releases. This migration and UI were subsequently deployed; see the dated release acceptance below. Follow [the coordinated rollout checklist](pilot-readiness.md#admission-readiness-rollout); all existing unarrived attendees require explicit review after migration.
 
 Local validation for admission readiness: Node 22 typecheck and production build pass; 16 unit/database tests and 30 desktop/mobile browser tests pass. Coverage includes upgrading existing attendance, default-pending enforcement, cross-organization/volunteer denial, private-note isolation, stale review versions, same-request replay, clearance withdrawal between lookup and confirmation, checkout under a hold, and compact mobile layout. These are embedded PostgreSQL and mocked browser results, not hosted multi-connection or physical-device acceptance.
 
-## Attendance recovery and CSV export — pending rollout
+## Attendance recovery and CSV export — deployed December 2
 
 The recovery/export branch follows admission readiness. It adds operator/event-scoped tab session markers before attendance requests and an explicit recovery RPC. Recovery and both attendance writers acquire the same transaction request lock before the attendee lock. Recovery returns a committed result for the exact operator/attendee/action or inserts a cancellation; cancelled UUIDs cannot subsequently write attendance. Cancellation rows have no direct client read/write privileges. Recovery still requires valid original access and works without the original QR credential, including after that ticket was revoked.
 
 The Activity CSV uses an organizer-only fresh snapshot, including no-shows and server attendance timestamps/operator labels. Review notes and credentials are excluded. Spreadsheet-formula escaping and quoted fields apply to all values.
 
-Neither this migration nor its UI has been applied to the hosted environment. See [rollout and race rehearsal](pilot-readiness.md#recovery-and-export-rollout). Same-tab reload is covered; closing tabs, clearing storage, access revocation reconciliation, admission-review reload recovery and audited corrections remain limitations. No offline actions are queued.
+This migration and UI were subsequently deployed; see release acceptance below. See [rollout and race rehearsal](pilot-readiness.md#recovery-and-export-rollout). Same-tab reload is covered; closing tabs, clearing storage, access revocation reconciliation, admission-review reload recovery and audited corrections remain limitations. No offline actions are queued.
 
-Local verification: Node 22 typecheck and production build passed, with 19 unit/database tests and 38 desktop/mobile browser tests (57 total). Mobile export screenshot inspected. These results use embedded PostgreSQL and mocked browser traffic; no hosted migration, deployment or physical-device test was performed for this change.
+Local verification: Node 22 typecheck and production build passed, with 19 unit/database tests and 38 desktop/mobile browser tests (57 total). Mobile export screenshot inspected. These results use embedded PostgreSQL and mocked browser traffic; the hosted acceptance below followed these local checks; no physical-device test was performed for this release.
+
+## Release acceptance — December 2, 2026
+
+PR #8 merged as `2cbc64306271f242b22c5538a3907e850d52bf86`; PR #9 was rebased onto it, passed fresh checks, and merged as `5fb2aedbb28e2f004cdcfa2af194782057df6dcc`. Exact merged application commit CI passed (run `46989429150`). Production deployment `dpl_BndbGc6ppABZYP36N7jQXpja3Ph7` is READY for that SHA and serves [the production alias](https://prom-build.vercel.app/organizer). Immutable hostname: `prom-build-4grxnwegh-blakejdanielson-gmailcoms-projects.vercel.app`.
+
+Previous deployment recorded before release: `dpl_4bHC5npnghb53T1PLZF8t4Sb1Jhq`, SHA `adcc05921832770d40fe70bf46d53a7bc28e8687`. It predates the new controls and is not an independently safe schema rollback. Preserve admission enforcement and cancellation records/checks; pause scanners and restore a compatible UI if necessary.
+
+Nightlight Supabase project: `ktjpisfzvqwhgcssqbwt`. Only rehearsal events existed and no active attendance calls were observed before migration. Applied the reviewed SQL files in order through MCP; the hosted service assigned migration versions `20261202224948_admission_readiness` and `20261202225003_recovery_export`. These correspond to repository files `20261202230000_admission_readiness.sql` and `20261203000000_recovery_export.sql`; do not replay them because timestamps differ. Future CLI migration tooling must reconcile this existing hosted/repository naming convention.
+
+Evidence:
+- Local/CI: 19 unit/database plus 38 browser tests, typecheck and production build passed.
+- Production bundle: all 38 desktop/mobile Chromium journeys passed with API mocks, including interrupted-save reload, blocked storage, revoked access and CSV downloads. These do not by themselves exercise live Auth/database traffic.
+- Live existing organizer session: held a fictional attendee, saw blocked check-in, cleared with attestation, confirmed arrival and departure, and reviewed both history records. No credentials were extracted from the browser.
+- Real CSV downloaded and parsed: five fictional rows, two departed, one inside, two not arrived; no-show rows and UTC timestamps included. The browser download-event observer timed out, but the actual files and application completion state confirmed successful downloads.
+- Hosted PostgreSQL: independent requests with an eight-second held transaction exercised save-first recovery and cancellation-first late-write rejection. Confirmed one saved log for the first UUID and no attendance for the cancelled UUID. Additional assertions covered clearance enforcement, checkout under hold, QR revocation after save, exact recovery result, revoked pass denial, anonymous/cross-organization export denial, cancellation table denial and private-note exclusion.
+- No captured browser console errors; Vercel returned no error/fatal runtime logs for this deployment in the checked window. This static application has no comprehensive browser monitoring; empty server logs alone are not health proof.
+
+The synthetic “Release rehearsal — fictional test” event and audit trail remain available for follow-up. Its temporary verifier pass and ticket were revoked. No real student records, parent messages or payments were involved.
+
+Supabase advisors: cancellation-table RLS-without-policy is informational and intentional (all direct client privileges revoked; RPC-only access). Existing [leaked-password protection warning](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) remains; no plan/security setting was changed.
+
+Limits: SQL role checks exercise hosted authorization, not fresh password sign-in or account recovery. The real UI used an existing session. Real network-loss UI recovery was simulated in the production browser suite; hosted settlement was tested separately through SQL. Physical iPhone/Android, venue lighting/connectivity and a realistic four-device/200-attendee rehearsal remain required. This release does not implement corrections, paper reconciliation, automated ticket delivery, guardian agreements, SMS, payments or retention.
