@@ -11,7 +11,7 @@ Event capacity is 1–200. A database trigger locks the event before admitting a
 ## Connection and account setup
 
 1. Create a dedicated Nightlight Supabase project after accepting its cost quote. Do not use another application's database.
-2. Apply `supabase/migrations/20261130035635_organizer_workspace.sql` and run Supabase security advisors.
+2. Apply all checked-in `supabase/migrations/*.sql` in timestamp order to a new environment, then run Supabase security advisors. Existing environments must apply only pending migrations; do not replay migrations blindly.
 3. Configure the two public environment variables documented in `.env.example` in Vercel, then rebuild. With credentials missing, the workspace fails closed to a setup message.
 4. Disable public signup in Auth. Provision the first organizer through Supabase's supported invitation/password setup flow. The account holder sets their own password. Do not put a password in SQL, source control or chat.
 5. As an administrator, create an organization and add the invited user's UUID to `memberships` with role `organizer`. Never authorize using user-editable metadata. Accounts without active membership have no event access.
@@ -67,7 +67,7 @@ Door staff choose check-in or checkout mode. Camera scanning (rear-camera prefer
 
 A successful scan opens confirmation; it never automatically changes attendance or toggles to checkout. Ticket validity is rechecked under the attendee lock when saving, so replacement or revocation between lookup and confirmation blocks the write. Duplicate QR requests use the existing request-ID and version protections. Ticket references are recorded in the audit log. Replacement preserves attendance; departed attendees cannot receive new tickets, and re-entry remains disabled.
 
-Tests extend the PostgreSQL suite with ticket secrecy, cross-event authorization, replacement, revocation between lookup and save, QR replay, duplicate scans and retained attendance state. Desktop/mobile browser checks decode real QR pixels from synthetic camera frames and PNG uploads, verify camera denial fallback and prevent duplicate scans from switching direction. Physical phone-camera focusing and printed-ticket conditions still need an on-device rehearsal.
+Tests extend the PostgreSQL suite with ticket secrecy, cross-event authorization, replacement, revocation between lookup and save, QR replay, duplicate scans and retained attendance state. Desktop/mobile browser checks decode real QR pixels from synthetic camera frames and PNG uploads, verify camera denial fallback and prevent duplicate scans from switching direction. The user subsequently confirmed physical iPhone scanning/check-in/checkout on the old layout. Printed-ticket conditions and the redesigned layout still require their own device rehearsal; see the dated layout section below.
 
 ## Focused organizer and door layout — December 2, 2026
 
@@ -78,3 +78,5 @@ Open scanner switches to a dedicated screen shared with the volunteer door flow.
 Organizer exit/account actions and volunteer session-ending are disabled while a save, unresolved retry or confirmation is active. Unresolved writes still retry the same request UUID; a browser unload warning protects accidental reload/navigation, but retry state remains in memory and is not durable after a forced tab close. Offline attempts are not queued. Access refresh errors clear attendee details. No schema, permission or paid-service changes.
 
 Validation: production build and type checking; 14 unit/database tests; 26 desktop/mobile browser tests covering the synthetic demo plus organizer navigation, add/import, ticket export/print/revocation, real QR-pixel camera/image decoding, denied camera access, interrupted-save replay, and revoked volunteer access. The user previously confirmed physical iPhone scanning/check-in/checkout on the old layout; a repeat on this layout remains a separate device acceptance check.
+
+The PR #6 delivery report also records a hosted synthetic rehearsal after deployment: event and attendee creation, ticket issuance, pasted-credential check-in/checkout, history and revocation, ending at 0 inside / 1 departed. The test credential was revoked and no parent messages were sent. This hosted rehearsal did not retest physical camera scanning. Source: [PR #6](https://github.com/BlakeDanielson/prom-build/pull/6).

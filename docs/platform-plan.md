@@ -2,9 +2,9 @@
 
 ## Product and current commitment
 
-Nightlight helps parent-run after-prom organizers prepare attendees, collect guardian agreements, and record arrivals/departures. The buyer is the organizer; operators are volunteers; families use registration, agreement, and ticket flows.
+Nightlight helps parent-run after-prom organizers prepare attendees and record arrivals/departures, with live guardian agreements and notifications planned next. The buyer is the organizer; operators are volunteers; families use registration, agreement, and ticket flows.
 
-The synthetic-data demo is deployed. On November 29, 2026, the user authorized beginning the live organizer platform; see [live workspace](live-workspace.md) for implementation and remaining deployment requirements. Success means a source-controlled Vercel demo with repeatable CI and tested hosted workflows. No sales-contact lists or private business documents belong in the public repository.
+The synthetic-data demo is deployed. On November 29, 2026, the user authorized beginning the live organizer platform; see [live workspace](live-workspace.md) for implementation and remaining deployment requirements. The hosted organizer workspace and scanner are implemented, including the December 2 redesign. See [current state](current-state.md) for the latest verified scope. Success requires repeatable CI and tested hosted workflows. No sales-contact lists or private business documents belong in the public repository.
 
 ## Release 0: demonstration
 
@@ -17,17 +17,17 @@ The synthetic-data demo is deployed. On November 29, 2026, the user authorized b
 
 Hardening adds production-build browser tests, runtime and asset checks, keyboard reset behavior, fresh-session isolation, repository CI, diagnostics, and HTTP noindex/security headers. The demo's in-memory state is intentionally not production persistence.
 
-## Release 1: saved organizer workspace — in development
+## Release 1: organizer workspace and attendance — implemented foundation
 
-Build after two priced written pilot commitments and at least one feasible approval path, unless the user explicitly revises that validation gate.
+Development was authorized on November 29, 2026, superseding the earlier two-commitment sales gate. Implementation can continue; real-event approval remains a separate milestone.
 
-Use Next.js server handlers with Supabase Auth/Postgres. Implement login/logout, organizations, saved events, roster import preview/validation, and durable scan history. Row-level security isolates organizations. Roles are organizer/event lead and event-scoped door volunteer. Volunteers cannot approve guests, change policies, export guardian contacts, or access unrelated events.
+Implemented with Next.js UI, a Supabase browser client, Supabase Auth/Postgres and transactional database RPCs: password sign-in/sign-out, organizations, saved events, roster import preview/validation, volunteer passes, revocable QR tickets, camera/manual scanning and durable attendance history. Row-level security isolates organizations. Roles are organizer/event lead and event-scoped door volunteer. Volunteers cannot approve guests, change policies, export guardian contacts, or access unrelated events.
 
 CSV imports match organizer attendee IDs, validate before committing, and never infer signatures from payment. Production QR credentials are opaque, random and revocable. The readable demo IDs must not become production credentials. Keep demo mode and sample tenants separate from live data.
 
 ## Release 2: pilot operations — future
 
-Implement organizer-approved versioned agreements, expiring guardian links, verified contacts, messaging consent, camera scanning with manual lookup, and Twilio notifications. Resolve actual organizer/school approvals and retention terms before real records enter the system.
+Implement organizer-approved versioned agreements, expiring guardian links, verified contacts, messaging consent, ticket eligibility/delivery, and Twilio notifications. Camera scanning and manual lookup already exist; continue their device acceptance testing. Resolve actual organizer/school approvals and retention terms before real records enter the system.
 
 Atomically record a scan and notification outbox entry. Database state checks and idempotent operation IDs prevent duplicate concurrent admissions. A failed text never rolls back attendance. Retries and delivery callbacks update the message independently. Corrections are append-only audited actions.
 
@@ -35,7 +35,7 @@ Initially require connectivity for digital scans. Paper fallback and event-lead 
 
 ## Pilot acceptance and scope
 
-Require an authorized owner, needed school/venue approvals, ≤800 attendees, a non-overlapping four-hour support window, approved terms, guardian verification/consent, retention agreement, trained volunteers, venue connectivity/fallback, and a passed 800-record/four-device rehearsal.
+The original target of up to 800 attendees is not current supported capacity: live events are limited to 200. Raising this requires explicit schema/performance work and a successful 800-record/four-device rehearsal. For any real pilot, require an authorized owner, needed school/venue approvals, capacity within the implemented and rehearsed limit, a non-overlapping four-hour support window, approved terms, guardian verification/consent, retention agreement, trained volunteers, venue connectivity/fallback, and a passed 800-record/four-device rehearsal.
 
 The proposed $500 package includes setup, one training, up to four hours onsite, and review. Ticket funds stay with the organizer's existing payment provider. No native apps, custom school-system integrations, auctions, location tracking, or payment processing in v1.
 

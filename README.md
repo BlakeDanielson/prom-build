@@ -1,47 +1,42 @@
 # Nightlight / prom-build
 
-A responsive after-prom operations demonstration for organizers and families. This repository is the platform source of truth; Nightlight is a working name.
+Nightlight helps after-prom organizers prepare rosters and run event check-in and checkout. This repository is the platform source of truth; Nightlight is a working name.
 
-**Demo only.** All attendees are fictional. Signing, scanning, and messages are simulated. No real student information, authentication, payments, camera access, or SMS is connected. State resets on refresh. Do not use it for a real event.
+## Two experiences
+
+- **Synthetic demo (`/`):** fictional registration, agreements, tickets, attendance and messages. State resets on refresh; no real agreement or SMS is sent.
+- **Hosted workspace (`/organizer`, `/door`):** Supabase authentication, organization-isolated events and attendees, CSV import, volunteer access, revocable QR tickets, camera scanning and saved attendance. The redesigned workspace separates Overview, Attendees, Team, Activity and Settings from the focused scanner.
+
+Live events currently support **1–200 attendees**. Guardian agreements, verified parent contacts, SMS and other pilot-readiness features remain unfinished. Do not use this release for a real event. See [current state](docs/current-state.md).
 
 ## Run
 
-Use Node 22 (see `.nvmrc`). No environment variables are required.
+Use Node 22 (`.nvmrc`), or use the wrapper to select it automatically:
 
 ```sh
-npm ci
-npm run dev
+bash scripts/development.sh setup
+bash scripts/development.sh dev
 ```
 
-Open http://127.0.0.1:3000. Try **Family preview → Register Harper → Guardian → Sign demo agreement → Student → Use this ticket at the demo door**. Check in and out, then inspect Messages. Sample tickets demonstrate missing agreements and unapproved guests. QR codes encode demo credentials; paste one into the door station to simulate a scan.
+Open http://127.0.0.1:3000. The demo needs no configuration. For the hosted workspace, use `.env.example` to create an ignored `.env.local` with approved development Supabase public connection values. Missing configuration shows a setup screen and never falls back to demo storage. Account and database requirements are in [live workspace](docs/live-workspace.md).
 
-## Test the production build
+## Verify
 
 ```sh
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
+bash scripts/development.sh check
+bash scripts/development.sh verify
 ```
 
-Playwright starts the production server on port 3200 and tests desktop and mobile Chromium. It never reuses an unrelated server. To test a deployed demo:
+`check` runs typecheck and unit/database tests. `verify` additionally builds using CI's synthetic Supabase configuration and runs desktop/mobile Playwright tests against its own local production server on port 3200. Hosted traffic is mocked in these local browser journeys. Mobile Chromium emulation is not a physical iPhone test.
 
-```sh
-BASE_URL=https://YOUR-DEPLOYMENT.vercel.app npm run test:e2e
-```
+Codex setup and development actions are checked in under `.codex/environments/`. See [development in Codex](docs/development.md) for runtime selection, environment handling, commands and worktrees.
 
-Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` only when using an existing local browser. CI installs the Playwright-matched browser. Failures retain screenshots, traces, and reports. No credentials are needed for this public synthetic-data demo.
+## Project guide
 
-## Plan and release process
+- [Current state and next work](docs/current-state.md)
+- [Product and engineering decisions](docs/decisions.md)
+- [Roadmap and pilot scope](docs/platform-plan.md)
+- [Hosted implementation and verification history](docs/live-workspace.md)
+- [Testing and release runbook](docs/testing-and-release.md)
 
-- [Platform roadmap and scope](docs/platform-plan.md)
-- [Testing, debugging, and release runbook](docs/testing-and-release.md)
-
-GitHub Actions runs on pushes and pull requests. Vercel builds this Next.js app from the repository root on Node 22. Review the exact commit and successful checks before release. Sales-contact lists and private business materials remain outside this public repository.
-
-`app/` holds the UI; `lib/demo.ts` owns state transitions; `tests/` covers behavior and browser journeys. Fonts are self-hosted. Persistence, cross-device synchronization, and authenticated tenants are future milestones, not existing demo features.
-
-## Organizer workspace
-
-The first live-platform slice is at `/organizer`. See [setup, verification and current limits](docs/live-workspace.md). Hosted configuration is required; missing credentials show a setup screen and never fall back to demo storage.
+GitHub Actions runs on pushes and pull requests; Vercel builds from the repository root on Node 22. Verify the exact commit and checks before release. This repository is public: private sales materials, student records and credentials stay outside source control.
