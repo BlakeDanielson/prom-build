@@ -34,6 +34,7 @@ Codex setup and development actions are checked in under `.codex/environments/`.
 ## Project guide
 
 - [Current state and next work](docs/current-state.md)
+- [Free pilot readiness checklist](docs/pilot-readiness.md)
 - [Product and engineering decisions](docs/decisions.md)
 - [Roadmap and pilot scope](docs/platform-plan.md)
 - [Hosted implementation and verification history](docs/live-workspace.md)

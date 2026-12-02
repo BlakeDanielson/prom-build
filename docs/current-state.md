@@ -20,11 +20,19 @@ The user confirmed physical iPhone scanning/check-in/checkout on the previous la
 
 Live guardian agreements, verified parent contacts, messaging consent, notification outbox/SMS, automated ticket delivery, payment processing, closeout exports, retention jobs, attendance corrections and re-entry. Demo versions do not establish live support. An 800-person/four-device pilot remains a future performance and operational target; current live capacity is 200.
 
+## Admission readiness — implemented locally, awaiting hosted rollout
+
+The `codex/pilot-admission-readiness` change adds organizer-recorded Needs review / Cleared / On hold status, a reason/reference and append-only review history. Volunteers receive only the current status. All new check-ins, including manual roster lookup and QR confirmation, require clearance enforced under the attendee row lock. Changes do not undo arrival history or block checkout. Unreviewed existing attendees also start pending when the migration is applied.
+
+Local validation passes typecheck, production build, 16 unit/database tests and 30 desktop/mobile browser tests. This is an organizer attestation of an external process, not a captured signature, verified contact or payment. Applying `20261202230000_admission_readiness.sql` and deploying the matching UI are still required; no hosted rollout has been performed for this change. See [pilot readiness](pilot-readiness.md) for sequence and acceptance.
+
 ## Next work
 
 1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Specify and implement versioned guardian agreements, verified contact/consent and admission eligibility.
-3. Add ticket delivery, then a transactional notification outbox and delivery/retry handling.
+2. Review and roll out admission readiness, then build ticket delivery and operational recovery/export. Confirm whether the pilot can use the organizer’s existing agreements.
+3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
 4. Complete operational readiness, recovery/export/retention and realistic multi-device venue testing before a real event.
 
 Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for constraints, [live workspace](live-workspace.md) for implementation details, and [development guide](development.md) to start a new checkout.
+
+Blake wants a free first pilot and has no organizer selected yet. April 2027 is a planning target only; current scope is at most 200 attendees with external ticket sales. The future $1-per-paid-ticket fee remains a proposal.

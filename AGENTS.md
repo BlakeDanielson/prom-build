@@ -2,7 +2,7 @@
 
 ## Start here
 
-Read `docs/current-state.md` for implemented features, known limits and next work; `docs/decisions.md` for durable product decisions; and `docs/development.md` for local setup. Consult `docs/live-workspace.md` before changing hosted behavior and `docs/testing-and-release.md` before release. Keep these documents current when behavior or verification evidence changes.
+Read `docs/current-state.md` for implemented features, known limits and next work; `docs/pilot-readiness.md` for pilot scope and acceptance; `docs/decisions.md` for durable product decisions; and `docs/development.md` for local setup. Consult `docs/live-workspace.md` before changing hosted behavior and `docs/testing-and-release.md` before release. Keep these documents current when behavior or verification evidence changes.
 
 Nightlight serves after-prom organizers, door volunteers and families. The public repository is BlakeDanielson/prom-build. The synthetic demo and the hosted organizer application are separate experiences; do not infer live capabilities from demo screens.
 
@@ -30,6 +30,7 @@ Run checks appropriate to the change. Behavior changes need focused regression c
 - Preserve transactional authorization, expected versions, stable request UUIDs on uncertain retries, ticket revalidation and append-only attendance history.
 - Offline attendance is blocked, not queued. Do not display success before a confirmed database write or discard an unresolved save to permit another action.
 - Raw QR/pass credentials are returned once and stored as hashes. Replacing a ticket revokes the old credential. Issuance proves neither payment nor agreement completion.
+- Admission readiness is an organizer-recorded review of external requirements, not a signature or payment. Every new check-in must require clearance at the database; checkout and replay of already committed attendance remain possible after a hold. Volunteer responses must never expose review notes. Coordinate migration/UI rollout; unreviewed existing attendees default pending.
 - Live agreements, verified guardian contacts, SMS and payments are not implemented. Keep unavailable features out of working controls.
 - Use fictional data for development and test artifacts. This repository is public: no private prospect lists, student records, passwords, bearer tokens or `.env.local` files.
 - Missing hosted configuration must show the setup state, never fall back to synthetic storage.

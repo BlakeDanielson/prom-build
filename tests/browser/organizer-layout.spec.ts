@@ -9,7 +9,7 @@ async function setup(page:Page){
 test('organizer navigation keeps setup out of scanning and preserves pending attendance',async({page})=>{
  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL,'Requires configured test build');await setup(page);
  let version=0,first=true;const requests:string[]=[];
- const person=()=>({id:'30000000-0000-0000-0000-000000000001',name:'Layout Guest',external_id:'LAYOUT-001',version,status:version?'inside':'not_arrived',checked_in_at:version?'2027-04-30T20:45:00Z':null,checked_out_at:null});
+ const person=()=>({id:'30000000-0000-0000-0000-000000000001',name:'Layout Guest',external_id:'LAYOUT-001',version,admission_status:'cleared',status:version?'inside':'not_arrived',checked_in_at:version?'2027-04-30T20:45:00Z':null,checked_out_at:null});
  await page.route('**/rest/v1/**',async r=>{
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/organizations'))await r.fulfill({json:[{id:'org',name:'Test organization'}]});
