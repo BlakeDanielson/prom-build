@@ -1,0 +1,43 @@
+import {test,expect,type Page} from '@playwright/test';
+import jsQR from 'jsqr';
+const user='00000000-0000-0000-0000-000000000001',event='20000000-0000-0000-0000-000000000001';
+const people=[1,2,3].map(n=>({id:`30000000-0000-0000-0000-00000000000${n}`,name:`Fictional Guest ${n}`,external_id:`PRINT-00${n}`}));
+const credential='nightlight:v1:'+'a'.repeat(64),second='nightlight:v1:'+'b'.repeat(64);
+async function signIn(page:Page){const exp=Math.floor(Date.now()/1000)+3600,token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:user,exp,role:'authenticated'})).toString('base64url'),'test'].join('.');const storageKey=`sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;await page.addInitScript(({storageKey,token,exp,user})=>localStorage.setItem(storageKey,JSON.stringify({access_token:token,refresh_token:'test',token_type:'bearer',expires_in:3600,expires_at:exp,user:{id:user,aud:'authenticated',email:'fictional@example.test'}})),{storageKey,token,exp,user});await page.route('**/auth/v1/**',r=>r.fulfill({json:{id:user,aud:'authenticated',email:'fictional@example.test'}}));}
+async function workspace(page:Page,extra:(name:string)=>unknown){await signIn(page);await page.route('**/rest/v1/**',async r=>{const name=new URL(r.request().url()).pathname.split('/').pop()!;let data:unknown;
+ if(name==='organizations')data=[{id:'org',name:'Test organization'}];else if(name==='events')data=[{id:event,organization_id:'org',name:'Distribution rehearsal',venue:'Fictional hall',event_date:'2027-04-30',capacity:200}];else if(name==='attendees')data=people;else if(name==='door_snapshot')data={event:{name:'Distribution rehearsal'},operator:'Organizer',as_of:new Date().toISOString(),attendees:[]};else data=extra(name)??[];await r.fulfill({json:data});});await page.goto('/organizer');await page.getByRole('button',{name:/Distribution rehearsal/}).click();await page.getByRole('button',{name:'Attendees',exact:true}).click();}
+
+test('batch creates missing tickets once, protects unsaved codes and prints every ticket without sharing controls',async({page})=>{
+ test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL,'Requires configured build');let calls=0;
+ await page.route('**/api/tickets/email',r=>r.fulfill({json:{available:false}}));
+ await workspace(page,name=>{if(name==='issue_ticket_batch'){calls++;return {issued:[{...people[0],credential},{...people[1],credential:second}],skipped:[{id:people[2].id,reason:'active_ticket'}]};}});
+ await page.getByRole('button',{name:'Prepare ticket batch',exact:true}).click();await page.getByRole('button',{name:'Generate missing tickets',exact:true}).click();await expect(page.locator('.ticket-card')).toHaveCount(2);expect(calls).toBe(1);
+ await expect(page.getByRole('button',{name:'Overview',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'View Fictional Guest 1',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Close ticket batch',exact:true})).toBeDisabled();
+ const pixels=await page.locator('.ticket-card canvas').evaluateAll(nodes=>nodes.map(node=>{const canvas=node as HTMLCanvasElement;return {data:Array.from(canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data),width:canvas.width,height:canvas.height};}));
+ expect(pixels.map(p=>jsQR(new Uint8ClampedArray(p.data),p.width,p.height)?.data)).toEqual([credential,second]);
+ await page.getByRole('button',{name:'Share ticket for Fictional Guest 1',exact:true}).click();await expect(page.getByText('Email delivery is not configured. Copy the link or print the ticket.')).toBeVisible();await expect(page.getByRole('button',{name:'Copy private ticket link',exact:true})).toBeEnabled();const link=await page.getByLabel('Private mobile ticket link').inputValue();expect(new URL(link).hash).toContain('code=');expect(new URL(link).search).toBe('');
+ await page.emulateMedia({media:'print'});await expect(page.locator('.ticket-card').nth(0)).toBeVisible();await expect(page.locator('.ticket-card').nth(1)).toBeVisible();await expect(page.getByRole('button',{name:'Copy private ticket link'})).not.toBeVisible();await expect(page.getByRole('heading',{name:'Ticket distribution'})).not.toBeVisible();
+ await page.emulateMedia({media:'screen'});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('distribution.png'),fullPage:true});
+ await page.getByRole('checkbox',{name:/I saved or distributed/}).check();await page.getByRole('button',{name:'Close ticket batch',exact:true}).click();await expect(page.locator('.ticket-card')).toHaveCount(0);await expect(page.getByRole('button',{name:'Overview',exact:true})).toBeEnabled();
+});
+
+test('mobile link displays one ticket, downloads QR and removes revoked card on refresh',async({page})=>{
+ test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL,'Requires configured build');let revoked=false;
+ await page.route('**/rest/v1/rpc/mobile_ticket',r=>{expect(r.request().postDataJSON().p_credential).toBe(credential);return r.fulfill(revoked?{status:400,json:{code:'22023',message:'Unavailable'}}:{json:{name:'Fictional Guest',external_id:'PHONE-001',event_name:'Phone rehearsal',event_date:'2027-04-30',venue:'Test hall'}});});
+ const response=await page.goto('/ticket#'+new URLSearchParams({code:credential}));expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+ await expect(page.getByRole('heading',{name:'Phone rehearsal'})).toBeVisible();await expect(page.locator('canvas')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Save QR image',exact:true}).click();expect((await download).suggestedFilename()).toBe('nightlight-private-ticket.png');
+ await page.screenshot({path:test.info().outputPath('mobile-ticket.png'),fullPage:true});
+ revoked=true;await page.getByRole('button',{name:'Refresh ticket',exact:true}).click();await expect(page.locator('canvas')).toHaveCount(0);await expect(page.getByText(/may have been replaced or revoked/)).toBeVisible();
+ await page.goto('/ticket');await expect(page.getByText(/Open the full private link/)).toBeVisible();
+});
+
+test('email requires confirmed recipient and preserves request/recipient on an uncertain retry',async({page})=>{
+ test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL,'Requires configured build');const requests:any[]=[];
+ await page.route('**/api/tickets/email',async r=>{if(r.request().method()==='GET'){await r.fulfill({json:{available:true}});return;}requests.push(r.request().postDataJSON());await r.fulfill(requests.length===1?{status:502,json:{uncertain:true,message:'Email not confirmed. Retry the same request.'}}:{json:{accepted:true}});});
+ await workspace(page,name=>name==='issue_ticket'?{id:'ticket',credential}:name==='ticket_emails'&&requests.length>0?[{id:requests[0].requestId,recipient:'fictional@example.test',created_at:'2026-12-02T23:00:00Z',accepted_at:requests.length>1?'2026-12-02T23:00:01Z':null}]:undefined);
+ await page.getByRole('button',{name:'View Fictional Guest 1',exact:true}).click();await page.getByRole('button',{name:'Issue QR ticket',exact:true}).click();
+ await page.getByLabel('Ticket recipient email').fill('fictional@example.test');await expect(page.getByRole('button',{name:'Email ticket',exact:true})).toBeDisabled();await page.getByRole('checkbox',{name:/I checked this address/}).check();await page.getByRole('button',{name:'Email ticket',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Retry same email',exact:true})).toBeVisible();await expect(page.getByLabel('Ticket recipient email')).toBeDisabled();await expect(page.getByRole('button',{name:'Back to attendees',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Retry same email',exact:true}).click();await expect(page.getByRole('button',{name:'Email accepted',exact:true})).toBeDisabled();expect(requests.length).toBe(2);expect(requests[1]).toEqual(requests[0]);await page.getByText('Email attempts',{exact:true}).click();await page.getByRole('button',{name:'Refresh email history',exact:true}).click();await expect(page.getByText(/Provider accepted ·/)).toBeVisible();await expect(page.getByRole('button',{name:'Back to attendees',exact:true})).toBeEnabled();await expect(page.getByText('Email accepted by the provider. Inbox delivery is not confirmed.')).toBeVisible();
+});

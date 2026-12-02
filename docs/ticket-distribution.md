@@ -1,0 +1,52 @@
+# Ticket distribution
+
+Implemented on `codex/ticket-distribution`; not merged or deployed. PR #10's earlier hosted-release evidence is merged. This feature needs its own migration and release acceptance.
+
+## Organizer flow
+
+From Attendees, open **Prepare ticket batch**, then **Generate missing tickets**. The transaction validates the whole selected roster (1–200 distinct attendees), locks attendees in stable order and returns new credentials once. Active tickets and departed attendees are skipped, never silently replaced. Print the batch or save it as PDF, then confirm that the tickets were saved before closing. Each ticket has its attendee name, roster ID, event/date/venue and QR code. Printing does not record delivery or grant clearance.
+
+Open **Share ticket** for an issued batch ticket, or issue/replace a ticket in attendee details. Copy the private mobile link, or confirm one recipient email and send. Email addresses are entered individually in this version; roster CSV remains `external_id,name`. There is no bulk recipient import or automatic mass sending. Existing credentials cannot be recovered from the database. If generation succeeded but its response was lost, retry creates only still-missing tickets; replace any inaccessible issued ticket individually.
+
+For a wrong recipient, stop retrying and replace the ticket. Its old link and QR immediately fail validation. Replacement does not undo attendance or send another message automatically. Printouts, screenshots and emails cannot be remotely erased; door validation rejects revoked credentials.
+
+## Mobile ticket
+
+`/ticket#code=...` uses the existing opaque QR credential in the URL fragment. Fragments are not sent in HTTP URL requests; the page sends the credential to the scoped `mobile_ticket` RPC over HTTPS. Possession reveals only the attendee's name/roster ID and event name/date/venue. It grants no organizer/volunteer access and reveals no contacts, clearance notes or attendance history. It is a bearer link: anyone it is forwarded to can view that ticket.
+
+The mobile page has no login requirement, stores no credential in browser storage, uses no-referrer/no-store responses and revalidates on refresh, visibility return and connectivity changes. Attendees can download the QR image, save it to Photos or take a screenshot before travel. This is not an offline web app or an Apple/Google Wallet pass. Door writes still require connectivity. Ticket pages do not claim payment, agreement completion or admission eligibility.
+
+## Email service
+
+The server-only Next.js route `/api/tickets/email` uses Resend's HTTPS send API. It validates the Supabase bearer session with Auth, checks origin and input, and invokes narrow service-only database functions to recheck active organizer membership and the current ticket. The client cannot forge a provider acknowledgment. The service-role key and provider key never enter client code.
+
+Server environment variables (production only until an isolated staging provider/database exists):
+
+- `SUPABASE_SERVICE_ROLE_KEY`: secret for the Nightlight Supabase project.
+- `RESEND_API_KEY`: sending key for the approved Resend account/domain.
+- `TICKET_EMAIL_FROM`: verified sender, for example `Nightlight <tickets@example.test>` (fictional example).
+- `TICKET_APP_ORIGIN`: canonical HTTPS origin, without a trailing slash, used in emailed links.
+
+Without all required configuration, the UI says email is not configured and the server returns 503 without contacting the provider. Printing and link copying remain available. Do not put real secrets in `.env.example`, commits, chat or browser code. Configure through the hosting provider's secret inputs. Disable email click tracking for bearer links and verify that the provider preserves URL fragments; no analytics/tracking should be added to ticket pages.
+
+Before live sending, verify the sender domain using the provider's DNS instructions, confirm access and billing expectations, and send a fictional ticket to an explicitly authorized test recipient. Confirm the link opens, QR scans, revocation invalidates it and failure handling works. Do not enable an unverified sender or promise inbox delivery from an API acceptance response.
+
+### Retry and audit behavior
+
+A request UUID is retained while the email result is uncertain. The server records recipient, actor, ticket ID, immutable event/attendee names, creation time and a hash binding the exact request to recipient/credential/sender/origin. No plaintext ticket credential or email body is stored in the database. The provider necessarily receives the recipient and private ticket link.
+
+Retries use the same Resend idempotency key and immutable body. Pending requests older than 23 hours are rejected before sending, within Resend's documented 24-hour idempotency window. Already acknowledged requests return acceptance without sending again. There is a maximum of three new email requests per attendee and 500 per event per hour, enforced transactionally. These limits include uncertain/failed attempts. A provider success followed by a lost database acknowledgment can be retried with the same request.
+
+The UI locks recipient editing and navigation while uncertain. Explicit **Stop retrying and review ticket** acknowledges that an email may already have been sent; it does not retract it. Closing the browser loses the in-memory email retry context; the database receipt persists, but automatic background retries and reload recovery for email are not implemented. Do not automatically create a fresh send after an uncertain result or expired retry window.
+
+“Accepted by provider” is the only positive email status in this release. Delivery, bounce and complaint webhooks, contact verification, inbox tracking and automatic background dispatch are not implemented. The attendee’s **Email attempts** section shows the latest 20 recipients and accepted/unconfirmed states, with manual refresh. Receipts are organizer-readable under RLS; only the server can reserve or acknowledge them. Retention/deletion of recipient receipts must be agreed before a real pilot.
+
+References: [Resend send API](https://resend.com/docs/api-reference/emails/send-email), [idempotency window](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+## Release acceptance
+
+Apply `20261202230847_ticket_distribution.sql` once after checking actual hosted migration history; its generated timestamp precedes the existing recovery filename, but it does not replace or depend on recovery functions. Deploy the matching UI. Verify organization/volunteer isolation, hash-only credentials, existing-ticket preservation, whole-batch rollback on foreign attendee, replacement and revocation, mobile privacy, multi-page printing and correct email recipient. Preserve ticket and email audit records on rollback; disable email configuration if sending must be stopped.
+
+No live provider email or physical phone/printer test has been performed for this feature. Use fictional data until the pilot is approved.
+
+Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
