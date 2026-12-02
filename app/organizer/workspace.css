@@ -4,3 +4,5 @@
 @media print{body:has(.ticket-card) *:not(:has(.ticket-card)):not(.ticket-card):not(.ticket-card *){display:none!important}body:has(.ticket-card) *:has(.ticket-card){display:block!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important}.ticket-card{position:static;margin:0;width:320px;max-width:100%;border:0;break-inside:avoid;box-sizing:border-box}}
 
 .admission-review{margin-bottom:24px}.admission-review h3{margin-top:24px}.admission-attestation{display:flex!important;align-items:flex-start;gap:12px}.admission-attestation input{width:20px!important;min-width:20px;margin-top:3px}.review-actor{overflow-wrap:anywhere;font-size:12px}
+
+.recovery-reference{overflow-wrap:anywhere;font-size:12px!important}

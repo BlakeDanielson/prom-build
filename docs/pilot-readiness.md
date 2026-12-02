@@ -15,8 +15,8 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 | Identify organizer, date, venue, expected attendance, event lead and authority to run the pilot | Blake | Open. Confirm admission/departure rules, existing payment/agreement process, device availability and venue connectivity. |
 | Organizer-recorded admission readiness | Engineering | Implemented on feature branch, not hosted. Defaults to Needs review; organizer-only status/reason history; database blocks uncleared QR and roster check-in; checkout unaffected. See migration rollout below. |
 | Ticket distribution and replacement | Engineering + organizer | Open. Agree delivery channel; distribute to every attendee without manual per-person downloads; test replacement, resend and wrong-recipient handling without exposing credentials in logs. |
-| Attendance correction and recovery | Engineering | Open. Event-lead-only audited corrections; reconcile an uncertain write after reload; preserve original history and operation identity. No silent re-entry or deletion of original events. |
-| Closeout and fallback | Engineering + organizer | Open. Export attendance, define paper fallback and reconciliation, identify event lead for exceptions. A network outage must not produce false digital confirmations. |
+| Attendance correction and recovery | Engineering | Same-tab reload recovery implemented on feature branch, not hosted. Event-lead-only audited corrections remain open; preserve original history and operation identity. No silent re-entry or deletion of original events. |
+| Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV implemented on feature branch, not hosted. Paper fallback and reconciliation remain open; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
 | Parent messaging, if in pilot scope | Engineering + organizer | Open. Verify contacts and consent, define message wording, atomically queue notices with attendance, handle retries/duplicates/delivery failures and opt-outs. Never imply a departure scan proves arrival at home. |
 | Data handling and environment readiness | Blake + engineering | Open. Agree minimal fields, access, retention/deletion, support responsibilities and needed school/venue approval. Verify hosted Auth/RLS, monitoring and recovery; use synthetic records until authorized. |
 | Device and venue rehearsal | Blake + volunteers | Open. Physical iPhone/Android, four intended operator devices, 200 synthetic attendees or actual planned smaller load, printed/displayed tickets, poor light and network loss. |
@@ -26,8 +26,8 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 ## Next implementation sequence
 
 1. Finish review and coordinated hosted rollout of admission readiness; rehearse organizer clearing and volunteer enforcement.
-2. Build ticket delivery and event closeout/export; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
-3. Implement audited correction and reload recovery before relying on Nightlight at a real door.
+2. Roll out recovery and event closeout/export, then build ticket delivery; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
+3. Implement audited correction and paper reconciliation before relying on Nightlight at a real door.
 4. Implement parent contact/consent and reliable messaging if promised for the pilot.
 5. Run the complete venue/device rehearsal, then make a go/no-go decision.
 
@@ -47,3 +47,11 @@ Migration: `supabase/migrations/20261202230000_admission_readiness.sql`. Do not 
 ## Proposed rehearsal pass criteria
 
 Every admission has organizer clearance and a confirmed write; duplicate submissions produce one log entry; cross-event/organization access is denied; private review notes never reach volunteer responses; checkout remains possible under a hold; an unresolved save never displays success; paper records reconcile without losing original times; roster/headcounts/closeout reconcile. Any promised notifications have verified delivery/failure handling. A real device must scan reliably under venue conditions. Record failures and rerun affected cases before launch.
+
+## Recovery and export rollout
+
+Apply `20261203000000_recovery_export.sql` after the admission migration. Pause scanner activity and let existing requests finish before changing the functions; deploy the matching UI and reload operator tabs. The new request lock must be used by all active writers. Do not remove cancellation checks or discard cancellation records on rollback: delayed requests must remain blocked. Restore a compatible UI while preserving the database protections.
+
+Rehearse both races on hosted PostgreSQL using separate connections: original save wins versus recovery cancellation wins. Confirm one saved log or one cancellation, never a late write after cancellation. Also test a lost recovery response, QR revocation after a successful save, revoked operator access, blocked/corrupt session storage and reload while offline. Embedded PostgreSQL tests and mocked browser journeys do not prove multi-connection scheduling.
+
+Export and reconcile a fictional roster containing no-shows, inside and departed attendees; verify operator labels and UTC timestamps. Confirm another organization and volunteers cannot export. Store downloaded real-event reports only in an organizer-approved location. Record exact SHA, migration and hosted/device evidence in the live workspace before launch.

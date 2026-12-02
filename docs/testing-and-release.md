@@ -43,4 +43,8 @@ GitHub CI and Vercel Git builds can run independently. Do not claim CI blocks pr
 
 Unit/database and mocked browser coverage now includes organization/role isolation, revoked tickets/passes, timeout retries, camera decoding and permission fallback. Hosted concurrency and synthetic workflow evidence is recorded in `live-workspace.md`. These do not establish production Auth coverage or physical device/venue reliability on every release.
 
-Remaining acceptance includes a physical iPhone rehearsal of the redesigned layout, realistic multi-device scans, future guardian links/webhook replay/opt-outs/message delays, paper reconciliation, recovery/export and retention. The planned 800-person rehearsal requires capacity work first; current live events are limited to 200. No demo-only test proves these live capabilities.
+Remaining acceptance includes a physical iPhone rehearsal of the redesigned layout, realistic multi-device scans, future guardian links/webhook replay/opt-outs/message delays, paper reconciliation, hosted recovery/export acceptance and retention. The planned 800-person rehearsal requires capacity work first; current live events are limited to 200. No demo-only test proves these live capabilities.
+
+## Recovery/export regression and release checks
+
+Run the full verification suite after changes to request settlement or export. Coverage includes saved/cancelled recovery replay, delayed manual/QR rejection after cancellation, actor isolation and revoked access, ticket revocation after a lost response, reload/offline behavior, blocked storage and actual CSV downloads. Embedded PostgreSQL tests are sequential; separate-connection hosted races and physical devices remain release acceptance requirements. Follow the maintenance and compatible-rollback procedure in [pilot readiness](pilot-readiness.md#recovery-and-export-rollout).
