@@ -1,3 +1,43 @@
+# Nightlight contributor guide
+
+## Start here
+
+Read `docs/current-state.md` for implemented features, known limits and next work; `docs/decisions.md` for durable product decisions; and `docs/development.md` for local setup. Consult `docs/live-workspace.md` before changing hosted behavior and `docs/testing-and-release.md` before release. Keep these documents current when behavior or verification evidence changes.
+
+Nightlight serves after-prom organizers, door volunteers and families. The public repository is BlakeDanielson/prom-build. The synthetic demo and the hosted organizer application are separate experiences; do not infer live capabilities from demo screens.
+
+## Code map
+
+- `app/page.tsx`, `lib/demo.ts`: synthetic family/organizer demo at `/`.
+- `app/organizer/`: authenticated event workspace, attendee tickets/history, shared scanner.
+- `app/door/page.tsx`: event-scoped volunteer entry.
+- `lib/live/`: Supabase browser client, validation, roster import and ticket helpers.
+- `supabase/migrations/`: ordered schema, RLS and transactional attendance functions.
+- `tests/*.test.ts`: unit and embedded PostgreSQL policy/transaction tests.
+- `tests/browser/`: Playwright desktop and mobile Chromium journeys.
+
+## Development and verification
+
+Use Node 22 and the npm lockfile. `bash scripts/development.sh setup` installs dependencies and Chromium; `dev` starts the app; `check` runs typecheck and unit/database tests; `verify` additionally builds and runs browser tests with CI's synthetic Supabase configuration. Run setup in a fresh checkout/worktree. Use separate worktrees for simultaneous coding and `codex/` feature branches.
+
+Run checks appropriate to the change. Behavior changes need focused regression coverage and the release suite before shipping. Documentation-only edits need consistency/link checks; do not claim a hosted or physical-device test was run unless it actually was. Preserve the generated Next.js guidance below and consult bundled version-specific docs before Next.js code changes.
+
+## Behavioral boundaries
+
+- Preserve organization isolation and event-scoped, expiring/revocable volunteer access. Never expose service-role credentials in clients.
+- Live events currently support 1–200 attendees. An 800-attendee pilot is a future target, not supported capacity.
+- Attendance is not-arrived → inside → departed; checkout is final. A scan opens explicit confirmation and never silently changes direction.
+- Preserve transactional authorization, expected versions, stable request UUIDs on uncertain retries, ticket revalidation and append-only attendance history.
+- Offline attendance is blocked, not queued. Do not display success before a confirmed database write or discard an unresolved save to permit another action.
+- Raw QR/pass credentials are returned once and stored as hashes. Replacing a ticket revokes the old credential. Issuance proves neither payment nor agreement completion.
+- Live agreements, verified guardian contacts, SMS and payments are not implemented. Keep unavailable features out of working controls.
+- Use fictional data for development and test artifacts. This repository is public: no private prospect lists, student records, passwords, bearer tokens or `.env.local` files.
+- Missing hosted configuration must show the setup state, never fall back to synthetic storage.
+
+## Scope and completion
+
+Development was authorized on November 29, 2026; the earlier pilot-sales gate does not block implementation. Real-event readiness remains separate. Finish authorized work without repetitive permission prompts. Report changed behavior, checks actually run, and material limitations. Do not treat local changes as merged or deployed; verify exact commit and deployment when release is part of the task.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

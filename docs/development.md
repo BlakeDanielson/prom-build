@@ -1,0 +1,30 @@
+# Development in Codex
+
+Open the repository root as the Codex project. Blake's active project is **School Ticket**, now a checkout of `BlakeDanielson/prom-build`. The former `Building/prom-build` checkout is preserved; use this project for continued work rather than editing both copies independently. The old checkout also holds untracked design-review mockups; they are not part of the GitHub baseline.
+
+## Setup and actions
+
+The repository uses Node 22 (`.nvmrc`). The development wrapper checks the active runtime and, if necessary, uses npm's official `node@22` package via `npx` for the command. The first use may download that runtime; subsequent uses use npm's cache. Node/npm must already be installed. It does not change your system Node installation.
+
+```sh
+bash scripts/development.sh setup
+bash scripts/development.sh dev
+```
+
+Setup runs `npm ci` and installs Playwright Chromium. On Linux, browser system dependencies may additionally require `npx playwright install --with-deps chromium`, as in CI. Dev serves http://127.0.0.1:3000. Stop it with Ctrl-C.
+
+`.codex/environments/environment.toml` defines the worktree setup and four actions: **Run Nightlight**, **Check types and tests**, **Verify production build**, and **Install dependencies and browser**. Reopen the project if actions do not appear. Their terminal equivalents are `dev`, `check`, `verify`, and `setup` arguments to the wrapper. The file is repository configuration; no global model or permission settings are changed.
+
+## Hosted development versus local verification
+
+The demo needs no environment variables. To use hosted organizer features, copy `.env.example` to ignored `.env.local` and fill in an approved development Supabase URL and publishable key. Never use a service-role key in the app. This setup does not copy production credentials or provision a development database. Missing configuration shows the setup state.
+
+`check` runs typecheck and unit/database tests. `verify` runs those, builds with CI's synthetic Supabase values, then runs all desktop/mobile browser journeys. Browser tests mock database traffic. The wrapper clears `BASE_URL` for verification so this action targets its own local server on port 3200; no hosted writes are intended. It leaves the production build compiled with synthetic values, so rebuild with the intended configuration before using `npm run start` against a real backend. `npm run dev` uses its own development build.
+
+The direct commands remain available under Node 22: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`. A build without Supabase values skips configured-workspace browser coverage; prefer `verify` for complete local coverage. Avoid simultaneous builds/dev servers in the same checkout; use separate worktrees and distinct dev ports (`npm run dev -- --port 3001`) when needed. The full local verification suite reserves port 3200.
+
+## Continuing work
+
+Read `AGENTS.md` and `docs/current-state.md` first. Use one focused chat per implementation outcome, a `codex/` branch, and a separate worktree for concurrent edits. Include acceptance criteria and update docs when behavior changes. Keep product planning in a planning chat, with durable decisions copied to `docs/decisions.md`.
+
+A local change is not a production release. Review the diff, run relevant checks, and follow `testing-and-release.md` for commit/CI/deployment verification. The development actions do not push, merge, migrate a hosted database or deploy.

@@ -1,5 +1,11 @@
 # Testing, debugging, and release runbook
 
+## Local checks
+
+Use `bash scripts/development.sh setup` once per checkout, `check` for typecheck/unit/database tests, and `verify` for the full production-build/browser suite. Verification uses CI's synthetic Supabase configuration and clears `BASE_URL`, so configured-workspace tests run locally with mocked database traffic. See [development](development.md).
+
+For documentation/configuration work, validate file syntax, commands and documentation consistency; no production deployment is required to finish a local setup task. The release criteria below apply when shipping application changes.
+
 ## Definition of done
 
 The exact commit is in BlakeDanielson/prom-build; typecheck, unit tests, production build and desktop/mobile browser journeys pass; Vercel reports READY for that SHA; hosted workflows pass; release URL and limitations are recorded. A successful build is not enough.
@@ -19,9 +25,9 @@ Reproduce on the exact SHA and URL. Capture browser/viewport, action sequence, e
 
 Add a regression test for a behavior defect, fix the responsible layer, rerun affected checks, then the release suite. Do not hide failures behind blanket retries or ignored console errors. Future server logs use correlation IDs and redaction; never log student contacts or tokens.
 
-## Initial deployment
+## Deployment configuration
 
-Connect the verified Vercel team to BlakeDanielson/prom-build, repository root, Next.js, Node 22. No secrets are required. Wait for exact-commit CI before manual release. The deployed artifact is a demo, not a live student system.
+Connect the verified Vercel team to BlakeDanielson/prom-build, repository root, Next.js, Node 22. The synthetic demo requires no connection values; organizer/door features require the two public Supabase variables in `.env.example` and the corresponding migrations/auth provisioning. Never expose a service-role key. Wait for exact-commit CI before release. The hosted platform exists but is not ready for real-event operations.
 
 If a deployment is protected, preserve protection and use an approved access mechanism. Do not print access credentials. Do not weaken protection on an existing project for test convenience.
 
@@ -29,10 +35,12 @@ If a deployment is protected, preserve protection and use an approved access mec
 
 Record SHA, deployment ID, URL, target, and test results. Check runtime errors after hosted tests. A static client app may have no server-runtime logs; that does not establish browser health. There is no continuous browser-error monitoring in this release.
 
-The initial empty repository has no prior stable deployment. Fix a failed first deployment before declaring completion. For subsequent releases, record the last known-good deployment and restore it if critical regressions appear; verify the alias afterward. Future schema migrations need a separate rollback strategy.
+Record the last known-good deployment before each release and restore it if critical regressions appear; verify the alias afterward. Schema migrations require a separate recovery strategy: a frontend rollback does not undo database changes.
 
-GitHub CI and Vercel Git builds can run independently. Do not claim CI blocks production unless deployment checks or a promotion gate are actually configured. This first deployment uses an explicit exact-commit check before release. Subsequent work uses a codex/ branch and reviewed checks before merging to main.
+GitHub CI and Vercel Git builds can run independently. Do not claim CI blocks production unless deployment checks or a promotion gate are actually configured. Use an explicit exact-commit check before release. Subsequent work uses a codex/ branch and reviewed checks before merging to main.
 
-## Future live-system tests
+## Live-system evidence and remaining acceptance
 
-Organization/role isolation, expired guardian links, revoked QR tokens, four-device simultaneous scans, timeouts after server commit, webhook replay, opt-outs and message delays, paper reconciliation, camera permissions, real mobile Safari, recovery/export, and retention. Rehearse with 800 synthetic attendees at the venue. None are implied by this demo's browser tests.
+Unit/database and mocked browser coverage now includes organization/role isolation, revoked tickets/passes, timeout retries, camera decoding and permission fallback. Hosted concurrency and synthetic workflow evidence is recorded in `live-workspace.md`. These do not establish production Auth coverage or physical device/venue reliability on every release.
+
+Remaining acceptance includes a physical iPhone rehearsal of the redesigned layout, realistic multi-device scans, future guardian links/webhook replay/opt-outs/message delays, paper reconciliation, recovery/export and retention. The planned 800-person rehearsal requires capacity work first; current live events are limited to 200. No demo-only test proves these live capabilities.
