@@ -4,6 +4,7 @@ import {createClient} from '@supabase/supabase-js';
 import DoorPanel from '../organizer/door-panel';
 import '../organizer/workspace.css';
 export default function VolunteerDoor(){
+ const [locked,setLocked]=useState(false);
  const [access,setAccess]=useState<{event:string;token:string}|null>(null),[ready,setReady]=useState(false);
  const [db]=useState(()=>{const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;return url&&key?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;});
  useEffect(()=>{
@@ -20,5 +21,5 @@ export default function VolunteerDoor(){
   window.history.replaceState(null,'',window.location.pathname+window.location.search);setReady(true);
  },[]);
  function leave(){if(access){try{sessionStorage.removeItem(`nightlight-door:${access.event}`);}catch{}}setAccess(null);}
- return <main className="organizer-space"><header className="organizer-space-header"><a href="/">☾ Nightlight</a><span>Volunteer door access</span>{access&&<button onClick={leave}>End this device session</button>}</header><h1>A warm welcome. A clear headcount.</h1><p className="organizer-space-banner">Early access · Use fictional attendees until your pilot is approved. Agreements and parent notifications are not enabled.</p>{!ready?<p>Opening your access link…</p>:!db?<p>Door access is not configured yet.</p>:access?<DoorPanel key={access.event} db={db} eventId={access.event} token={access.token}/>:<section className="organizer-space-card"><h2>Open your private volunteer link</h2><p>Ask your event organizer for a link assigned to you. It gives access to one event and expires automatically.</p></section>}</main>;
+ return <main className="organizer-space scanner-workspace"><header className="organizer-space-header"><span className="live-brand">☾ Nightlight</span><span>Volunteer door access</span>{access&&<button disabled={locked} onClick={leave}>End this device session</button>}</header>{!access&&<h1>A warm welcome. A clear headcount.</h1>}<p className="organizer-space-banner">Early access · Use fictional attendees until your pilot is approved. Agreements and parent notifications are not enabled.</p>{!ready?<p>Opening your access link…</p>:!db?<p>Door access is not configured yet.</p>:access?<DoorPanel key={access.event} db={db} eventId={access.event} token={access.token} onLockChange={setLocked}/>:<section className="organizer-space-card"><h2>Open your private volunteer link</h2><p>Ask your event organizer for a link assigned to you. It gives access to one event and expires automatically.</p></section>}</main>;
 }
