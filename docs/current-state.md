@@ -1,6 +1,6 @@
 # Current state
 
-Updated December 2, 2026. Application release: `5fb2aedbb28e2f004cdcfa2af194782057df6dcc` (PRs #8 and #9). This page describes implementation; deployment and device evidence are labeled separately.
+Updated December 2, 2026. Application release: `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6` (PR #11). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application
 
@@ -29,7 +29,7 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 ## Next work
 
 1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Build ticket delivery and audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
+2. Configure and verify ticket email delivery, then build audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
 3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
 4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
 
@@ -53,8 +53,10 @@ Production [organizer](https://prom-build.vercel.app/organizer) serves applicati
 
 See [release evidence](live-workspace.md#release-acceptance--december-2-2026) for migration IDs, test scope and limitations. This is engineering acceptance, not approval for a real event.
 
-## Ticket distribution — implemented on feature branch, awaiting rollout
+## Ticket distribution — deployed December 2, 2026
 
-Printable missing-ticket batches, private mobile pages and copyable links are implemented in the distribution branch. Existing active tickets are preserved; replacing or revoking invalidates the old QR and link. Organizer-triggered email uses a server-side Resend adapter with authenticated requests, recipient confirmation, bounded retries and provider-acceptance receipts. Email remains disabled without server credentials and a verified sender; no real email has been sent. See [ticket distribution](ticket-distribution.md) for setup and limitations.
+Printable missing-ticket batches, private mobile pages and copyable links are deployed through PR #11. Existing active tickets are preserved; replacing or revoking invalidates the old QR and link. Organizer-triggered email uses a server-side Resend adapter with authenticated requests, recipient confirmation, bounded retries and provider-acceptance receipts. Email remains disabled without server credentials and a verified sender; no real email has been sent. See [ticket distribution](ticket-distribution.md) for setup and limitations.
 
 Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
+
+PR #11 is merged and deployed. Exact-commit CI and all 44 production-bundle browser journeys passed; the latter use synthetic API mocks. Separate hosted SQL and existing-session UI checks passed for batch generation/preservation, mobile privacy/access and revocation. Email remains unconfigured. See the [distribution release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
