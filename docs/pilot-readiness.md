@@ -13,10 +13,10 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 | Work | Owner | Status and acceptance evidence |
 |---|---|---|
 | Identify organizer, date, venue, expected attendance, event lead and authority to run the pilot | Blake | Open. Confirm admission/departure rules, existing payment/agreement process, device availability and venue connectivity. |
-| Organizer-recorded admission readiness | Engineering | Implemented on feature branch, not hosted. Defaults to Needs review; organizer-only status/reason history; database blocks uncleared QR and roster check-in; checkout unaffected. See migration rollout below. |
+| Organizer-recorded admission readiness | Engineering | Deployed and hosted-verified December 2. Defaults to Needs review; organizer-only status/reason history; database blocks uncleared QR and roster check-in; checkout unaffected. See migration rollout below. |
 | Ticket distribution and replacement | Engineering + organizer | Open. Agree delivery channel; distribute to every attendee without manual per-person downloads; test replacement, resend and wrong-recipient handling without exposing credentials in logs. |
-| Attendance correction and recovery | Engineering | Same-tab reload recovery implemented on feature branch, not hosted. Event-lead-only audited corrections remain open; preserve original history and operation identity. No silent re-entry or deletion of original events. |
-| Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV implemented on feature branch, not hosted. Paper fallback and reconciliation remain open; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
+| Attendance correction and recovery | Engineering | Same-tab reload recovery deployed; hosted saved/cancelled settlement checks passed. Event-lead-only audited corrections remain open; preserve original history and operation identity. No silent re-entry or deletion of original events. |
+| Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV deployed; real five-row download verified. Paper fallback and reconciliation remain open; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
 | Parent messaging, if in pilot scope | Engineering + organizer | Open. Verify contacts and consent, define message wording, atomically queue notices with attendance, handle retries/duplicates/delivery failures and opt-outs. Never imply a departure scan proves arrival at home. |
 | Data handling and environment readiness | Blake + engineering | Open. Agree minimal fields, access, retention/deletion, support responsibilities and needed school/venue approval. Verify hosted Auth/RLS, monitoring and recovery; use synthetic records until authorized. |
 | Device and venue rehearsal | Blake + volunteers | Open. Physical iPhone/Android, four intended operator devices, 200 synthetic attendees or actual planned smaller load, printed/displayed tickets, poor light and network loss. |
@@ -25,8 +25,8 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 
 ## Next implementation sequence
 
-1. Finish review and coordinated hosted rollout of admission readiness; rehearse organizer clearing and volunteer enforcement.
-2. Roll out recovery and event closeout/export, then build ticket delivery; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
+1. Admission readiness and recovery/export are deployed and hosted-verified. Repeat the flow on intended physical devices.
+2. Build ticket delivery; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
 3. Implement audited correction and paper reconciliation before relying on Nightlight at a real door.
 4. Implement parent contact/consent and reliable messaging if promised for the pilot.
 5. Run the complete venue/device rehearsal, then make a go/no-go decision.
