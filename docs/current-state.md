@@ -1,5 +1,9 @@
 # Current state
 
+## Schoolstub public website — local branch
+
+`public-site/` is a standalone static marketing website for the newly selected Schoolstub brand, with a Denver pilot invitation, founder story and FAQs. It is a separate deployment root and does not replace `/` or organizer routes. Parent notifications, emergency contact options and permission forms are labeled as development work. Contact links open email to Blake. No domain purchase or website deployment is recorded; see [site setup](../public-site/README.md).
+
 Updated December 2, 2026. Application release: `5fb2aedbb28e2f004cdcfa2af194782057df6dcc` (PRs #8 and #9). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application
@@ -35,7 +39,7 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 
 Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for constraints, [live workspace](live-workspace.md) for implementation details, and [development guide](development.md) to start a new checkout.
 
-Blake wants a free first pilot and has no organizer selected yet. April 2027 is a planning target only; current scope is at most 200 attendees with external ticket sales. The future $1-per-paid-ticket fee remains a proposal.
+Blake wants a free first pilot and has no organizer selected yet. April 2027 is a planning target only; current pilot planning range is 20–200 attendees. External ticket sales remain supported; optional integrated purchases are approved for development, with Stripe first and Square planned. Neither payment integration is available yet; see [payment plan](pilot-payments.md). The future $1-per-paid-ticket fee remains a proposal.
 
 ## Attendance recovery and closeout — deployed
 
