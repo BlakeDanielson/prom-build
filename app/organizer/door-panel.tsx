@@ -3,19 +3,29 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {Check,ArrowLeft} from 'lucide-react';
 import QrScanner from './qr-scanner';
 import {admissionLabel,admissionStatus} from '@/lib/live/admission';
+import {attendanceRecoveryKey,readPendingAttendance,persistPendingAttendance,clearPendingAttendance,type PendingAttendance} from '@/lib/live/recovery';
 import type {SupabaseClient} from '@supabase/supabase-js';
 
 type Attendee = {id:string;external_id:string;name:string;version:number;status:'not_arrived'|'inside'|'departed';checked_in_at:string|null;checked_out_at:string|null;admission_status?:string};
 type Snapshot = {event:{name:string;venue:string};operator:string;attendees:Attendee[];as_of:string};
 type Pending = {person:Attendee;action:'check_in'|'check_out';request:string;credential?:string};
 const statusLabel = {not_arrived:'Not arrived',inside:'Inside',departed:'Departed'};
-export default function DoorPanel({db,eventId,token=null,onLockChange}:{db:SupabaseClient;eventId:string;token?:string|null;onLockChange?:(locked:boolean)=>void}) {
+export default function DoorPanel({db,eventId,token=null,organizerId,onLockChange}:{db:SupabaseClient;eventId:string;token?:string|null;organizerId?:string;onLockChange?:(locked:boolean)=>void}) {
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null), [query,setQuery]=useState('');
  const [notice,setNotice]=useState(''), [busy,setBusy]=useState(false), [online,setOnline]=useState(true);
  const [confirm,setConfirm]=useState<Pending|null>(null), [pending,setPending]=useState<Pending|null>(null);
  const [mode,setMode]=useState<'check_in'|'check_out'>('check_in'),[search,setSearch]=useState(false),[saved,setSaved]=useState<Pending|null>(null);
+ const [recoveryKey,setRecoveryKey]=useState<string|null>(null),[recoveryReady,setRecoveryReady]=useState(false),[recoveryError,setRecoveryError]=useState('');
+ const [recovered,setRecovered]=useState<PendingAttendance|null>(null),[recoveryTick,setRecoveryTick]=useState(0);
+ useEffect(()=>{let active=true;setRecoveryReady(false);setRecoveryError('');
+  void attendanceRecoveryKey(eventId,token,organizerId).then(key=>{
+   if(!active)return;const marker=readPendingAttendance(sessionStorage,key,eventId);setRecoveryKey(key);setRecovered(marker);setRecoveryReady(true);
+  }).catch(()=>{if(active){setRecoveryError('Recovery storage is unavailable or contains an unreadable request. No new attendance can be saved. Keep this tab and ask the event lead for help.');setRecoveryReady(true);}});
+  return()=>{active=false;};
+ },[eventId,token,organizerId,recoveryTick]);
+ const recoveryBlocked=!recoveryReady||!!recoveryError||!!recovered;
  const resultHeading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{if(confirm||saved||pending)resultHeading.current?.focus();},[confirm,saved,!!pending]);
+ useEffect(()=>{if(confirm||saved||pending||recovered)resultHeading.current?.focus();},[confirm,saved,!!pending,recovered]);
  const working=useRef(false), alive=useRef(true), revision=useRef(0);
  const refresh=useCallback(async()=>{
   const request=++revision.current;
@@ -34,24 +44,48 @@ export default function DoorPanel({db,eventId,token=null,onLockChange}:{db:Supab
   window.addEventListener('offline',connection);window.addEventListener('online',connection);
   return()=>{alive.current=false;revision.current++;clearInterval(interval);window.removeEventListener('offline',connection);window.removeEventListener('online',connection);};
  },[refresh]);
- useEffect(()=>{onLockChange?.(busy||!!pending||!!confirm);},[busy,pending,confirm,onLockChange]);
- useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(pending||busy){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[pending,busy]);
+ useEffect(()=>{onLockChange?.(busy||!!pending||!!confirm||recoveryBlocked);},[busy,pending,confirm,recoveryBlocked,onLockChange]);
+ useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(pending||busy||recovered){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[pending,busy,recovered]);
+ async function recover() {
+  if(!recovered||!recoveryKey||working.current||!navigator.onLine)return;
+  working.current=true;revision.current++;setBusy(true);setNotice('Resolving interrupted attendance…');
+  try {
+   const {data,error}=await db.rpc('recover_attendance',{p_event:eventId,p_attendee:recovered.attendeeId,p_action:recovered.action,p_request:recovered.requestId,p_token:token});
+   if(!alive.current)return;
+   if(error||!data||!['saved','cancelled'].includes(data.outcome)||data.action!==recovered.action){
+    setNotice(error?.code==='42501'?'Recovery access unavailable. Keep this request reference and ask the event lead to reconcile attendance.':'Recovery not confirmed. Keep this tab and try again when connected.');return;
+   }
+   clearPendingAttendance(sessionStorage,recoveryKey);
+   setRecovered(null);setPending(null);setConfirm(null);setSaved(null);setSearch(false);
+   setNotice(data.outcome==='saved'?`Recovered ${data.action==='check_in'?'check-in':'check-out'}: the action was already saved. No duplicate attendance was recorded.`:'The interrupted request did not save and has been cancelled. Scan again or find the attendee to confirm a new action.');
+   await refresh();
+  }catch{if(alive.current)setNotice('Recovery not confirmed or local recovery storage could not be cleared. Keep this tab and retry.');}
+  finally{working.current=false;if(alive.current)setBusy(false);}
+ }
  async function save(attempt:Pending) {
   if(working.current || !navigator.onLine) {setNotice('Offline: nothing can be confirmed until you reconnect.');return;}
+  if(recoveryBlocked||!recoveryKey)return;
+  try{persistPendingAttendance(sessionStorage,recoveryKey,{version:1,eventId,attendeeId:attempt.person.id,action:attempt.action,requestId:attempt.request});}
+  catch{setRecoveryError('Could not preserve this request for recovery. Nothing new was sent. Check browser storage and retry setup.');return;}
   working.current=true;revision.current++;setBusy(true);setConfirm(null);setPending(attempt);setSaved(null);setNotice('Saving attendance…');
   try {
    const {data,error}=await db.rpc(attempt.credential?'record_ticket_attendance':'record_attendance',{p_event:eventId,...(attempt.credential?{p_credential:attempt.credential}:{p_attendee:attempt.person.id}),p_action:attempt.action,p_expected_version:attempt.person.version,p_request:attempt.request,p_token:token});
    if(!alive.current)return;
    if(error) {
-    if(['42501','40001','22023','23505','P0001'].includes(error.code)) {setPending(null);setNotice(error.code==='P0001'?'Admission is not cleared. Ask the organizer to review this attendee.':error.code==='40001'?'Another device changed this attendee. Review the refreshed status.':error.code==='42501'?'Access unavailable. Ask your organizer to check your pass.':'This action is not allowed. Review the refreshed status.');}
+    if(['42501','40001','22023','23505','P0001','P0002'].includes(error.code)) {
+     // A rejected retry (for example a now-revoked ticket) cannot disprove the earlier commit.
+     if(pending&&error.code!=='P0002'){
+      setRecovered({version:1,eventId,attendeeId:attempt.person.id,action:attempt.action,requestId:attempt.request});setPending(null);
+      setNotice('The retry was rejected, but the original save may have completed. Resolve its result before continuing.');
+     }else{clearPendingAttendance(sessionStorage,recoveryKey);setPending(null);setNotice(error.code==='P0002'?'This interrupted request was cancelled. Refresh and confirm a new action.':error.code==='P0001'?'Admission is not cleared. Ask the organizer to review this attendee.':error.code==='40001'?'Another device changed this attendee. Review the refreshed status.':error.code==='42501'?'Access unavailable. Ask your organizer to check your pass.':'This action is not allowed. Review the refreshed status.');}}
     else {setNotice('Save not confirmed. Retry this same action to safely check its result.');setSnapshot(null);}
-   } else {setPending(null);setSaved(attempt);setSearch(false);setNotice(`${attempt.person.name}: ${data.action==='check_in'?'check-in':'check-out'} confirmed${data.outcome==='replayed'?' (already saved)':''}. No parent message was sent.`);}
+   } else {clearPendingAttendance(sessionStorage,recoveryKey);setPending(null);setSaved(attempt);setSearch(false);setNotice(`${attempt.person.name}: ${data.action==='check_in'?'check-in':'check-out'} confirmed${data.outcome==='replayed'?' (already saved)':''}. No parent message was sent.`);}
    await refresh();
   } catch {if(alive.current){setSnapshot(null);setNotice('Save not confirmed. Reconnect and retry this same action.');}}
   finally {working.current=false;if(alive.current)setBusy(false);}
  }
  async function scan(credential:string,action:'check_in'|'check_out') {
-  if(working.current||pending||!navigator.onLine)return;
+  if(working.current||pending||recoveryBlocked||!navigator.onLine)return;
   working.current=true;revision.current++;setBusy(true);setSaved(null);setConfirm(null);setNotice('Checking QR ticket…');
   try{const {data,error}=await db.rpc('resolve_ticket',{p_event:eventId,p_credential:credential,p_token:token});
    if(!alive.current)return;
@@ -66,9 +100,11 @@ export default function DoorPanel({db,eventId,token=null,onLockChange}:{db:Supab
  return <section className="door-panel" aria-label="Live attendance">
   <div className="door-title"><h1>{snapshot?.event.name??'Door scanner'}</h1>{snapshot&&<p>{snapshot.operator}</p>}</div>
   {!online&&<p role="alert" className="organizer-space-banner">Offline. Attendance cannot be confirmed. Nothing is queued automatically.</p>}
-  <div className="door-status"><span>{snapshot&&online?'Connected':'Connection unavailable'}</span>{snapshot&&<span>{attendees.filter(p=>p.status==='inside').length} inside</span>}<button className="text-button" disabled={busy||!online||!!pending||!!confirm} onClick={()=>{if(!working.current)void refresh();}}>Refresh attendance</button></div>
+  <div className="door-status"><span>{snapshot&&online?'Connected':'Connection unavailable'}</span>{snapshot&&<span>{attendees.filter(p=>p.status==='inside').length} inside</span>}<button className="text-button" disabled={busy||!online||!!pending||!!confirm||recoveryBlocked} onClick={()=>{if(!working.current)void refresh();}}>Refresh attendance</button></div>
   {notice&&<p role="status" className="organizer-space-notice">{notice}</p>}
-  {pending?<div className="scan-result"><h2 ref={resultHeading} tabIndex={-1}>{busy?'Saving attendance…':'Save not confirmed'}</h2><p>Unconfirmed {pending.action==='check_in'?'check-in':'check-out'} for {pending.person.name}. Resolve this before recording another action.</p><button className="scan-primary" disabled={busy||!online} onClick={()=>void save(pending)}>Retry unconfirmed action</button></div>
+  {recoveryBlocked?<div className="scan-result"><h2 ref={resultHeading} tabIndex={-1}>Resolve interrupted attendance</h2>
+   {!recoveryReady?<p>Checking this tab for an unfinished save…</p>:recoveryError?<><p role="alert">{recoveryError}</p><button className="scan-primary" onClick={()=>setRecoveryTick(t=>t+1)}>Retry recovery setup</button></>:recovered&&<><p>An interrupted {recovered.action==='check_in'?'check-in':'check-out'} needs to be resolved before another scan.</p><p>Recovery checks whether it saved. If it did not, that request is cancelled so a delayed retry cannot save it later.</p><p className="recovery-reference">Request reference: {recovered.requestId}</p><button className="scan-primary" disabled={busy||!online} onClick={()=>void recover()}>Resolve interrupted save</button></>}
+  </div>:pending?<div className="scan-result"><h2 ref={resultHeading} tabIndex={-1}>{busy?'Saving attendance…':'Save not confirmed'}</h2><p>Unconfirmed {pending.action==='check_in'?'check-in':'check-out'} for {pending.person.name}. Resolve this before recording another action.</p><button className="scan-primary" disabled={busy||!online} onClick={()=>void save(pending)}>Retry unconfirmed action</button></div>
   :snapshot?<>
    {confirm?<div className="scan-result" role="region" aria-label="Confirm attendance"><span className={`live-pill ${confirm.action==='check_out'?'departure':''}`}>{confirm.action==='check_in'?'Check in':'Check out'}</span><div className="confirm-person"><h2 ref={resultHeading} tabIndex={-1}>{confirm.person.name}</h2><p>Roster ID: {confirm.person.external_id}</p><p>Admission: {admissionLabel[admissionStatus(confirm.person.admission_status)]}</p><span className="live-pill">{statusLabel[confirm.person.status]}</span></div><p>{confirm.action==='check_out'?'This marks the attendee as departed. Re-entry is disabled.':admissionStatus(confirm.person.admission_status)==='cleared'?'Organizer cleared admission. Confirm identity before saving.':'Check-in blocked. Ask the organizer to review admission requirements.'}</p><button className={`scan-primary ${confirm.action==='check_out'?'departure-button':'success-button'}`} disabled={busy||!online||(confirm.action==='check_in'&&admissionStatus(confirm.person.admission_status)!=='cleared')} onClick={()=>void save(confirm)}>Confirm {confirm.action==='check_in'?'check-in':'check-out'}</button><button className="scan-primary secondary-button" disabled={busy} onClick={()=>{setConfirm(null);setNotice('');}}>Cancel</button></div>
    :saved?<div className="scan-result"><div className="saved-mark"><Check aria-hidden="true"/></div><h2 ref={resultHeading} tabIndex={-1}>{saved.person.name}<br/>{saved.action==='check_in'?'checked in':'checked out'}</h2><p>{saved.person.external_id} · {saved.action==='check_in'?'Inside':'Departed'}</p><button className="scan-primary" onClick={()=>{setSaved(null);setNotice('');setQuery('');}}>Scan next ticket</button></div>

@@ -18,7 +18,7 @@ The user confirmed physical iPhone scanning/check-in/checkout on the previous la
 
 ## Not yet implemented
 
-Live guardian agreements, verified parent contacts, messaging consent, notification outbox/SMS, automated ticket delivery, payment processing, closeout exports, retention jobs, attendance corrections and re-entry. Demo versions do not establish live support. An 800-person/four-device pilot remains a future performance and operational target; current live capacity is 200.
+Live guardian agreements, verified parent contacts, messaging consent, notification outbox/SMS, automated ticket delivery, payment processing, retention jobs, attendance corrections and re-entry. Demo versions do not establish live support. An 800-person/four-device pilot remains a future performance and operational target; current live capacity is 200.
 
 ## Admission readiness — implemented locally, awaiting hosted rollout
 
@@ -29,10 +29,20 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 ## Next work
 
 1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Review and roll out admission readiness, then build ticket delivery and operational recovery/export. Confirm whether the pilot can use the organizer’s existing agreements.
+2. Review and roll out admission readiness and recovery/export, then build ticket delivery. Confirm whether the pilot can use the organizer’s existing agreements.
 3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
-4. Complete operational readiness, recovery/export/retention and realistic multi-device venue testing before a real event.
+4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
 
 Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for constraints, [live workspace](live-workspace.md) for implementation details, and [development guide](development.md) to start a new checkout.
 
 Blake wants a free first pilot and has no organizer selected yet. April 2027 is a planning target only; current scope is at most 200 attendees with external ticket sales. The future $1-per-paid-ticket fee remains a proposal.
+
+## Attendance recovery and closeout — implemented locally, awaiting rollout
+
+The recovery/export branch builds on admission readiness (PR #8). Before sending attendance, the scanner stores a minimal request marker in tab session storage, scoped to the event and operator. A reload blocks further attendance until explicit recovery confirms the original save or atomically cancels an absent request. Delayed writes for cancelled requests are rejected. Recovery uses the original operator's still-valid access, without retaining the QR credential. Unavailable or corrupt storage blocks new saves.
+
+Activity now offers an organizer-only CSV snapshot of the complete roster, including no-shows, admission status, arrival/departure UTC timestamps and operator labels. It excludes private review notes and credentials and escapes spreadsheet formulas.
+
+This is same-tab reload recovery, not offline queuing or guaranteed recovery after closing a tab/browser or clearing storage. Revoked access still requires event-lead reconciliation; audited corrections and paper reconciliation remain open. Admission-review drafts/retries remain in memory. Apply admission readiness first, then `20261203000000_recovery_export.sql` with the matching UI during a coordinated scanner pause. Hosted and physical-device acceptance remain pending.
+
+Local verification: Node 22 typecheck and production build passed, with 19 unit/database tests and 38 desktop/mobile browser tests (57 total). Mobile export screenshot inspected. These results use embedded PostgreSQL and mocked browser traffic; no hosted migration, deployment or physical-device test was performed for this change.
