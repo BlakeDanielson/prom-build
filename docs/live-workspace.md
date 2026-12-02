@@ -124,3 +124,7 @@ The synthetic “Release rehearsal — fictional test” event and audit trail r
 Supabase advisors: cancellation-table RLS-without-policy is informational and intentional (all direct client privileges revoked; RPC-only access). Existing [leaked-password protection warning](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) remains; no plan/security setting was changed.
 
 Limits: SQL role checks exercise hosted authorization, not fresh password sign-in or account recovery. The real UI used an existing session. Real network-loss UI recovery was simulated in the production browser suite; hosted settlement was tested separately through SQL. Physical iPhone/Android, venue lighting/connectivity and a realistic four-device/200-attendee rehearsal remain required. This release does not implement corrections, paper reconciliation, automated ticket delivery, guardian agreements, SMS, payments or retention.
+
+## Ticket distribution — implementation pending release
+
+The distribution branch adds an organizer-only missing-ticket batch RPC, a narrowly scoped public bearer-ticket RPC, mobile pages and a server-side email adapter. Email reservations/acceptance are service-only; organizer receipt reads remain protected by RLS. Existing hosted configuration has only public Supabase values, so email stays disabled until a sender and server secrets are configured. No hosted changes or real email sends were made for this feature. See [distribution setup and acceptance](ticket-distribution.md).

@@ -28,3 +28,7 @@ The direct commands remain available under Node 22: `npm run typecheck`, `npm te
 Read `AGENTS.md` and `docs/current-state.md` first. Use one focused chat per implementation outcome, a `codex/` branch, and a separate worktree for concurrent edits. Include acceptance criteria and update docs when behavior changes. Keep product planning in a planning chat, with durable decisions copied to `docs/decisions.md`.
 
 A local change is not a production release. Review the diff, run relevant checks, and follow `testing-and-release.md` for commit/CI/deployment verification. The development actions do not push, merge, migrate a hosted database or deploy.
+
+## Ticket delivery development
+
+See [ticket distribution](ticket-distribution.md) for the optional server-only email settings. The local suite mocks provider traffic and must never send real emails. Do not configure production email/service-role secrets in CI or preview environments. `/ticket` uses the public Supabase connection; `/api/tickets/email` fails closed without its server configuration.
