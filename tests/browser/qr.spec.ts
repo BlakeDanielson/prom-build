@@ -52,6 +52,6 @@ test('camera denial and foreign codes fail without attendance writes',async({pag
  await page.goto(`/door?event=${event}#pass=${pass}`);
  await page.getByRole('button',{name:'Start camera',exact:true}).click();await expect(page.getByText(/Camera unavailable or permission denied/)).toBeVisible();
  await page.getByText('More options',{exact:true}).click();
- await page.getByRole('textbox',{name:'Scan or paste ticket code',exact:true}).fill('https://unrelated.example/ticket');await page.getByRole('button',{name:'Look up QR ticket',exact:true}).click();await expect(page.getByText(/This is not a Nightlight ticket/)).toBeVisible();expect(lookups).toBe(0);
+ await page.getByRole('textbox',{name:'Scan or paste ticket code',exact:true}).fill('https://unrelated.example/ticket');await page.getByRole('button',{name:'Look up QR ticket',exact:true}).click();await expect(page.getByText(/This is not a Schoolstub ticket/)).toBeVisible();expect(lookups).toBe(0);
  await page.getByRole('textbox',{name:'Scan or paste ticket code',exact:true}).fill(credential);await page.getByRole('button',{name:'Look up QR ticket',exact:true}).click();await expect(page.getByText(/Ticket unavailable: it may be invalid/)).toBeVisible();expect(lookups).toBe(1);await expect(page.getByRole('button',{name:/Confirm check/})).toHaveCount(0);
 });

@@ -1,7 +1,8 @@
 import {validTicketCredential} from './tickets';
+import {appLinkOrigin} from './links';
 export function ticketLink(origin:string,credential:string):string {
  if(!validTicketCredential(credential))throw new Error('Invalid ticket');
- const url=new URL('/ticket',origin);url.hash=new URLSearchParams({code:credential}).toString();return url.toString();
+ const url=new URL('/ticket',appLinkOrigin(origin));url.hash=new URLSearchParams({code:credential}).toString();return url.toString();
 }
 export function ticketEmail(value:string):string {
  const email=value.trim();

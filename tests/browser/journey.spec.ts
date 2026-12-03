@@ -43,7 +43,7 @@ test('door blockers, search, and export', async ({page}) => {
   await expect(page.getByRole('row')).toHaveCount(13);
   const download = page.waitForEvent('download');
   await page.getByRole('button', {name:'Export demo roster'}).click();
-  expect((await download).suggestedFilename()).toBe('nightlight-fictional-roster.csv');
+  expect((await download).suggestedFilename()).toBe('schoolstub-fictional-roster.csv');
 });
 
 test('responsive overview has no page overflow', async ({page}, info) => {

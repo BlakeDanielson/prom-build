@@ -1,6 +1,6 @@
-# Nightlight / prom-build
+# Schoolstub / prom-build
 
-Nightlight helps after-prom organizers prepare rosters and run event check-in and checkout. This repository is the platform source of truth; Nightlight is a working name.
+Schoolstub helps after-prom organizers prepare rosters and run event check-in and checkout. This repository is the platform source of truth. The product was previously named Nightlight.
 
 ## Two experiences
 

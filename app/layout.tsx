@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Nightlight | After-prom, all together',
-  description: 'An interactive demonstration of simpler after-prom registration, waivers, and event-night check-in.',
+  title: 'Schoolstub | School events, organized',
+  description: 'Organizer tools, private tickets and confirmed check-in and checkout for school events.',
   robots: { index: false, follow: false },
 };
 

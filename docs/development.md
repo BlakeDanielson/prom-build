@@ -13,7 +13,7 @@ bash scripts/development.sh dev
 
 Setup runs `npm ci` and installs Playwright Chromium. On Linux, browser system dependencies may additionally require `npx playwright install --with-deps chromium`, as in CI. Dev serves http://127.0.0.1:3000. Stop it with Ctrl-C.
 
-`.codex/environments/environment.toml` defines the worktree setup and four actions: **Run Nightlight**, **Check types and tests**, **Verify production build**, and **Install dependencies and browser**. Reopen the project if actions do not appear. Their terminal equivalents are `dev`, `check`, `verify`, and `setup` arguments to the wrapper. The file is repository configuration; no global model or permission settings are changed.
+`.codex/environments/environment.toml` defines the worktree setup and four actions: **Run Schoolstub**, **Check types and tests**, **Verify production build**, and **Install dependencies and browser**. Reopen the project if actions do not appear. Their terminal equivalents are `dev`, `check`, `verify`, and `setup` arguments to the wrapper. The file is repository configuration; no global model or permission settings are changed.
 
 ## Hosted development versus local verification
 

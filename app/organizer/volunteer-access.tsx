@@ -1,6 +1,7 @@
 'use client';
 import {FormEvent,useCallback,useEffect,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {appLinkOrigin} from '@/lib/live/links';
 type Pass={id:string;label:string;expires_at:string;revoked_at:string|null};
 export default function VolunteerAccess({db,eventId}:{db:SupabaseClient;eventId:string}) {
  const [passes,setPasses]=useState<Pass[]>([]),[link,setLink]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -10,7 +11,7 @@ export default function VolunteerAccess({db,eventId}:{db:SupabaseClient;eventId:
   e.preventDefault();if(busy)return;const form=e.currentTarget,values=new FormData(form);setBusy(true);setLink('');setNotice('');
   try {const {data,error}=await db.rpc('create_volunteer_pass',{p_event:eventId,p_label:String(values.get('label')).trim(),p_hours:Number(values.get('hours'))});
    if(error){setNotice('Could not confirm the new link. Refresh the list before retrying; revoke any unused pass.');return;}
-   setLink(`${window.location.origin}/door?event=${eventId}#pass=${data.token}`);form.reset();setNotice('Link created. Copy it now; it cannot be retrieved later.');await load();
+   setLink(`${appLinkOrigin(window.location.origin)}/door?event=${eventId}#pass=${data.token}`);form.reset();setNotice('Link created. Copy it now; it cannot be retrieved later.');await load();
   }catch{setNotice('Connection interrupted. Refresh the list and revoke any unused pass before retrying.');}finally{setBusy(false);}
  }
  async function revoke(id:string){setBusy(true);setNotice('');try{const {error}=await db.rpc('revoke_volunteer_pass',{p_pass:id});if(error)setNotice('Revocation not confirmed. Retry before assuming access has ended.');else{setLink('');setNotice('Access revoked. Future door requests using this pass will be denied.');await load();}}catch{setNotice('Revocation not confirmed. Check your connection and retry.');}finally{setBusy(false);}}
