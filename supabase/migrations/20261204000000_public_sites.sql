@@ -99,6 +99,7 @@ create function public.staff_site_context(p_site uuid,p_event uuid default null)
 create function nightlight_private.save_public_event(p_event uuid,p_site uuid,p_slug text,p_title text,p_description text,p_artwork text,p_status text,p_version integer) returns jsonb language plpgsql security definer set search_path='' as $$
 declare current_version integer;
 begin
+ if p_version is null or p_version<0 then raise exception 'Expected publication version required' using errcode='22023'; end if;
  perform nightlight_private.staff_site_context(p_site,p_event);
  -- Serialize initial publication and later optimistic updates on the stable event.
  perform 1 from public.events where id=p_event for update;
