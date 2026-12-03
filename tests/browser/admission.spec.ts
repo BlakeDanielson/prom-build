@@ -62,7 +62,7 @@ test('door blocks uncleared QR and roster admission, handles changed clearance a
  await page.goto(`/door?event=${event}#pass=${pass}`);
  await page.getByRole('button',{name:'Find attendee',exact:true}).click();await expect(page.getByRole('button',{name:'Check in Fictional Door Guest',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Back to scanner',exact:true}).click();
- async function lookup(){await page.getByText('More options',{exact:true}).click();await page.getByLabel('Scan or paste ticket code',{exact:true}).fill(credential);await page.getByRole('button',{name:'Look up QR ticket',exact:true}).click();}
+ async function lookup(){if(!await page.getByLabel('Scan or paste ticket code',{exact:true}).isVisible())await page.getByText('More options',{exact:true}).click();await page.getByLabel('Scan or paste ticket code',{exact:true}).fill(credential);await page.getByRole('button',{name:'Look up QR ticket',exact:true}).click();}
  await lookup();await expect(page.getByRole('button',{name:'Confirm check-in',exact:true})).toBeDisabled();await expect(page.getByText(/Check-in blocked/)).toBeVisible();expect(saves).toBe(0);
  await page.getByRole('button',{name:'Cancel',exact:true}).click();status=undefined;
  await lookup();await expect(page.getByRole('button',{name:'Confirm check-in',exact:true})).toBeDisabled(); // Older/unavailable schema must fail closed.
