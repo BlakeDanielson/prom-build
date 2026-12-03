@@ -1,6 +1,6 @@
 # Ticket distribution
 
-Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Printing, mobile pages and links are live; email production configuration is prepared; final Schoolstub deployment and send verification are pending. See [hosted release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
+Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Printing, mobile pages and links are live; Schoolstub email delivery is configured and a fictional sender/link rehearsal passed; see the dated migration evidence below. See [hosted release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
 
 ## Organizer flow
 
@@ -53,7 +53,7 @@ Local verification: Node 22 typecheck and production build, 22 unit/database tes
 
 ## Pilot email plan
 
-Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Schoolstub domain registration, sender verification and production secrets are configured. Final deployment and an authorized-recipient test of the new sender remain.
+Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Schoolstub domain registration, sender verification and production secrets are configured. An authorized-recipient test of the new sender was reported delivered by Resend; its app-host ticket link resolved correctly.
 
 
 ## Initial Nightlight setup — superseded December 2, 2026
@@ -68,6 +68,6 @@ All 44 synthetic browser journeys passed on the custom domain before email activ
 
 ## Schoolstub sender migration — December 2, 2026
 
-The approved replacement sender is `Schoolstub <tickets@schoolstub.com>`, with canonical emailed links at `https://app.schoolstub.com`. Resend reports the domain verified and ready; DKIM and sending records are configured, with DMARC initially `p=none`. The old Nightlight sender domain and sending key have been removed from Resend; the registered backup domain remains. Production sender/origin settings have been updated for the next deployment. A new sending-only key restricted to schoolstub.com is installed as a sensitive Production secret. A deployment is required to activate these changes; hosted send verification remains pending.
+The approved replacement sender is `Schoolstub <tickets@schoolstub.com>`, with canonical emailed links at `https://app.schoolstub.com`. Resend reports the domain verified and ready; DKIM and sending records are configured, with DMARC initially `p=none`. The old Nightlight sender domain and sending key have been removed from Resend; the registered backup domain remains. Production sender/origin settings have been updated for the next deployment. A new sending-only key restricted to schoolstub.com is installed as a sensitive Production secret. Production deployment `dpl_5VyRMAUaFo1J3RhKMaCt4GAMA5Fm` activated these settings. A fresh fictional ticket sent to the authorized test recipient was accepted by the app and reported delivered by Resend. The visible email used the Schoolstub sender and preserved its app-host fragment link; the mobile page resolved the correct attendee. Inbox placement, physical QR scanning and printer acceptance remain unverified.
 
 A sender/origin change alters the immutable email-request hash. Before sending again after migration, review any prior unconfirmed attempt in the organizer receipts/provider logs; do not blindly replay or recreate an uncertain email. Previously accepted receipts remain historical evidence. Existing ticket credentials and provider idempotency keys keep their legacy format.
