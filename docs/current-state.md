@@ -1,6 +1,6 @@
 # Current state
 
-Updated December 2, 2026. Application release: `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6` (PR #11). This page describes implementation; deployment and device evidence are labeled separately.
+Updated December 2, 2026. Application release: `1a4a92b2cb7821aae2c2060e452277c5ac08f37a` (PR #13). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application
 
@@ -29,7 +29,7 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 ## Next work
 
 1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Configure and verify ticket email delivery, then build audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
+2. Rehearse ticket email/printing with the pilot organizer, then build audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
 3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
 4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
 
@@ -55,14 +55,14 @@ See [release evidence](live-workspace.md#release-acceptance--december-2-2026) fo
 
 ## Ticket distribution — deployed December 2, 2026
 
-Printable missing-ticket batches, private mobile pages and copyable links are deployed through PR #11. Existing active tickets are preserved; replacing or revoking invalidates the old QR and link. Organizer-triggered email uses a server-side Resend adapter with authenticated requests, recipient confirmation, bounded retries and provider-acceptance receipts. Email remains disabled without server credentials and a verified sender; no real email has been sent. See [ticket distribution](ticket-distribution.md) for setup and limitations.
+Printable missing-ticket batches, private mobile pages and copyable links are deployed through PR #11. Existing active tickets are preserved; replacing or revoking invalidates the old QR and link. Organizer-triggered email uses a server-side Resend adapter with authenticated requests, recipient confirmation, bounded retries and provider-acceptance receipts. Email fails closed without server credentials and a verified sender; the later Schoolstub sender setup and real fictional-ticket send are recorded below. See [ticket distribution](ticket-distribution.md) for setup and limitations.
 
 Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
 
-PR #11 is merged and deployed. Exact-commit CI and all 44 production-bundle browser journeys passed; the latter use synthetic API mocks. Separate hosted SQL and existing-session UI checks passed for batch generation/preservation, mobile privacy/access and revocation. Email remains unconfigured. See the [distribution release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
+PR #11 is merged and deployed. Exact-commit CI and all 44 production-bundle browser journeys passed; the latter use synthetic API mocks. Separate hosted SQL and existing-session UI checks passed for batch generation/preservation, mobile privacy/access and revocation. Email was unconfigured at that release. See the [distribution release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
 
-## Schoolstub migration — in progress December 2, 2026
+## Schoolstub migration — deployed December 2, 2026
 
-The platform now has Schoolstub branding, mark, metadata and download names on the working branch. New production ticket and volunteer links target `https://app.schoolstub.com`; local and preview origins remain local. Existing tickets, private database identifiers, browser recovery markers and email idempotency keys retain their original formats. No schema migration is required.
+The platform now has Schoolstub branding, mark, metadata and download names in PR #13. New production ticket and volunteer links target `https://app.schoolstub.com`; local and preview origins remain local. Existing tickets, private database identifiers, browser recovery markers and email idempotency keys retain their original formats. No schema migration is required.
 
-Local verification passed: Node 22 typecheck, production build, 23 unit/database tests and all 44 desktop/mobile browser journeys (67 total). These changes are not yet merged or deployed. The public marketing apex belongs to the separate Schoolstub site. Resend sender replacement is active and a fictional email was reported delivered; its app-host link resolved correctly. Final branding deployment is in progress; the older release sections above describe evidence at those release times.
+Local verification passed: Node 22 typecheck, production build, 23 unit/database tests and all 44 desktop/mobile browser journeys (67 total). PR #13 merged after both GitHub verification jobs and both Vercel project builds passed. The public marketing apex belongs to the separate Schoolstub site. Resend sender replacement is active and a fictional email was reported delivered; its app-host link resolved correctly. Production deployment `dpl_FedEQxi6Fs8gAZ3BgnUcs1KeUJpP` serves this SHA on app.schoolstub.com. All 44 production-bundle browser journeys passed with synthetic API mocks; separate real checks confirmed the emailed mobile card, existing organizer session and public apex. No captured browser errors. The older release sections above describe evidence at those release times.
