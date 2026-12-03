@@ -6,11 +6,11 @@ This is the resumable acceptance checklist for the attendance pilot and remainin
 
 ## Resume here
 
-**Next test: P01 — new attendee blocked until cleared. RECON-004 has not been created.**
+**Next test: P00 — continuous camera on the phone after the scanner update is deployed. Then P01 — new attendee blocked until cleared. RECON-004 has not been created.**
 
 1. On the phone, open https://app.schoolstub.com/organizer and select **Reconciliation rehearsal — fictional test**.
 2. Refresh Overview. Starting counts must be **2 inside, 1 departed, 0 not arrived**. If they differ, inspect history before continuing; do not reset or delete records to match this document.
-3. Follow P01 below, then P02. Update the result log and checkpoint after each completed test.
+3. Follow P00 below, then P01/P02. Update the result log and checkpoint after each completed test.
 4. The MacBook can display a ticket while the phone uses the in-app scanner. A phone's regular Camera app is not the attendance scanner.
 
 Suggested restart message: “Resume Schoolstub testing from docs/rehearsal-test-checklist.md, starting at the next unchecked test. Verify the saved checkpoint first.”
@@ -62,7 +62,19 @@ Use statuses **Not run / Pass / Fail / Blocked / Not applicable with reason** in
 
 ## Phone session: new arrival and core exceptions
 
-### P01 — New arrival requires admission clearance (next)
+### P00 — Continuous camera (next; physical acceptance still open)
+
+Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21). Verify it is deployed and refresh the phone before starting. This replaces the old stop-camera-after-every-code behavior; every attendance write still requires confirmation.
+
+- [ ] Record phone model, OS/browser version and current release. Start camera once; scan RECON-001 in **Check out** mode. Verify correct identity and Inside, then **Cancel**. Do not confirm departure for this check.
+- [ ] Keep the same QR in view after cancel: it must not repeatedly reopen. Move it out of view briefly (at least one second), then show it again. Confirmation must return without another Start camera or browser permission prompt. Cancel again; counts remain **2 inside, 1 departed, 0 not arrived**.
+- [ ] Present a different ticket without restarting: RECON-002 must report departed/re-entry disabled. Return to RECON-001, verify Inside, then Cancel. No counts or history changes from scanning/canceling.
+- [ ] During P02's cleared new-arrival check-in, keep the camera running through Confirm and save. Present RECON-001 next; it must resolve without Start camera or Scan next ticket. In Check in mode it must say already checked in. Do not change direction automatically.
+- [ ] While confirmation or saving is active, show another QR. It must not replace the current attendee or create another write. An unresolved save must block every new action until settled.
+- [ ] Background/lock the phone, go offline and leave the scanner in separate checks. Camera must stop. Returning requires a deliberate Start camera; permission prompts depend on browser settings. Unresolved attendance must remain protected.
+- [ ] Repeat on physical iPhone Safari and Android Chrome. Record any preview freeze, repeat prompt, accidental duplicate, focus/scroll issue and practical per-ticket time. Emulated Chromium passes do not count as physical acceptance.
+
+### P01 — New arrival requires admission clearance
 
 - [ ] Add **Fictional Arrival Test**, roster ID **RECON-004**, through Attendees → Add attendee. Leave admission at Needs review.
 - [ ] Refresh Overview: expect **2 inside, 1 departed, 1 not arrived**.
