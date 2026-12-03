@@ -198,3 +198,7 @@ Security advisors retain the existing leaked-password-protection warning and inf
 Fresh real password sign-in, physical iPhone/Android, printing, venue connectivity, realistic multi-device load and organizer paper closeout remain pending. Lead assignment is currently administrator-managed. Parent permissions, verified contacts, messaging, payments and retention/restore operations remain separate work. No real student records or email sends were used in this release.
 
 Rollback: prior deployment `dpl_2v1xP73aFB5j3YQYXgnjpAbp2u9C` is recorded for reference, but its scanner assumes scan-only revisions and is not a safe active-operations rollback after adjustments. Pause operations and restore a reconciliation-compatible UI/functions. Never delete original or adjustment history, remove cancellation checks, restore raw-log counting, or reinstate the old action uniqueness constraint after corrections.
+
+## Phone rehearsal progress — December 2, 2026
+
+Blake reported signing in on his phone and seeing the event list. The fictional reconciliation event showed 1 not arrived, 2 inside and 0 departed. Blake then reported successful backup-roster arrival entry for RECON-002. This is user-reported physical-phone evidence; the desktop browser remained signed out. Final totals, camera scanning, printing, corrections and closeout remain to be checked. Confusion between printed QR tickets and handwritten attendance prompted clearer backup-roster wording.
