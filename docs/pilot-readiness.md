@@ -4,7 +4,7 @@ Updated December 2, 2026. Target planning window: April 2027 or later, subject t
 
 ## Offer and scope
 
-Blake wants a free first pilot. Plan for one event with 50–200 attendees, with Nightlight's platform fee waived and an agreed setup/training/support window. Keep ticket sales with the organizer's existing provider. Ask for a rehearsal and post-event feedback; testimonials are optional and only after a successful event. A later $1 per paid ticket platform fee is a pricing hypothesis, not an implemented charge or an all-inclusive processing price. Complimentary tickets would be excluded under that proposed model. Do not promise unlimited onsite support at that price.
+Blake wants a free first pilot. Plan for one event with 20–200 attendees, with Schoolstub's platform fee waived and an agreed setup/training/support window. Keep ticket sales with the organizer's existing provider. Ask for a rehearsal and post-event feedback; testimonials are optional and only after a successful event. A later $1 per paid ticket platform fee is a pricing hypothesis, not an implemented charge or an all-inclusive processing price. Complimentary tickets would be excluded under that proposed model. Do not promise unlimited onsite support at that price.
 
 The pilot should prove a clear roster → organizer review → ticket → confirmed arrival/departure → closeout workflow. Parent notifications are an undecided scope item until an organizer confirms their need; never advertise them as working before delivery is verified. The current application cannot run a real event yet.
 
