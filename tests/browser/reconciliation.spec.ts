@@ -24,12 +24,12 @@ async function setup(page:Page,canCorrect=true){
 async function open(page:Page){
  await page.goto('/organizer');await page.getByRole('button',{name:/Reconciliation rehearsal/}).click();
  await page.getByRole('button',{name:'Attendees',exact:true}).click();await page.getByRole('button',{name:'View Reconcile Guest',exact:true}).click();
- await page.getByRole('button',{name:'Correct or reconcile attendance',exact:true}).click();
+ await page.getByRole('button',{name:'Correct attendance / enter backup roster',exact:true}).click();
 }
 async function draft(page:Page){
  await page.getByRole('combobox',{name:'Record type',exact:true}).selectOption('paper');
  await page.getByLabel('Actual arrival',{exact:true}).fill('2026-01-01T12:00:00');
- await page.getByLabel('Paper record reference',{exact:true}).fill('Sheet 1 row 1');
+ await page.getByLabel('Backup roster sheet / row reference',{exact:true}).fill('Sheet 1 row 1');
  await page.getByLabel('Reason or evidence reference',{exact:true}).fill('PRIVATE paper review');
  await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Review adjustment',exact:true}).click();
 }
@@ -59,7 +59,7 @@ test('paper entry confirms before saving, exposes audit history and exports a pr
  await expect(page.getByText('Attendance adjustment confirmed.',{exact:false})).toBeVisible();expect(writes).toBe(1);
  await expect(page.getByRole('heading',{name:'Adjustment history',exact:true})).toBeVisible();await expect(page.getByText('PRIVATE paper review',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:test.info().outputPath('reconciliation.png'),fullPage:true});
- await page.getByRole('button',{name:'Activity',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download paper roster CSV'}).click();const download=await pending;
+ await page.getByRole('button',{name:'Activity',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download backup attendance roster CSV'}).click();const download=await pending;
  const csv=await readFile((await download.path())!,'utf8');expect(csv).toContain('Actual arrival');expect(csv).toContain('Volunteer initials');expect(csv).not.toContain('PRIVATE');expect(download.suggestedFilename()).toContain('paper-roster');
 });
 test('ordinary organizers cannot correct; blocked storage prevents sending an adjustment',async({page})=>{

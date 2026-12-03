@@ -8,7 +8,7 @@ This workflow repairs history, not actual re-entry. The lead confirms identity, 
 
 ## Workflow
 
-Open Attendees, select an attendee, then Correct or reconcile attendance. Review current attendance and revision. Select Correction or Paper, enter actual arrival/departure in the displayed device timezone, and provide a reason. Paper entries require a unique event-wide reference such as Sheet 2 row 14. Preserve original times when adding a missing departure. Review before/after details and explicitly confirm.
+Open Attendees, select an attendee, then Correct attendance / enter backup roster. Review current attendance and revision. Select Correct a mistaken record or Enter attendance from backup roster, enter actual arrival/departure in the displayed device timezone, and provide a reason. Paper entries require a unique event-wide reference such as Sheet 2 row 14. Preserve original times when adding a missing departure. Review before/after details and explicitly confirm.
 
 Blank arrival and departure represent Not arrived; arrival only means Inside; both mean Departed. Departure must follow arrival and times cannot be in the future. Paper entry only adds missing facts; changing an existing time requires an explicit correction. Any new recorded arrival from Not arrived requires current admission clearance at the database.
 
@@ -22,9 +22,11 @@ Recovery takes the same request and attendee locks as the writer. It returns the
 
 Closing the tab, clearing storage and revoked organizer access still require lead reconciliation. The application does not queue offline writes. Another device's current headcount can be stale until refreshed; all new writes revalidate versions and authorization.
 
-## Paper fallback and closeout
+## Backup attendance roster and closeout
 
-Activity offers Download paper roster CSV. Print with space for actual arrival/departure, timezone/UTC offset and volunteer initials. Keep a single identifiable sheet/row reference per paper record. The printed admission state is only a snapshot; the event lead remains responsible for clearance changes and exceptions during an outage.
+Printed tickets with QR codes use the normal scan-and-confirm flow. Backup roster entry is only for attendance handwritten during an outage, entered afterward by the event lead.
+
+Activity offers Download backup attendance roster CSV. Print with space for actual arrival/departure, timezone/UTC offset and volunteer initials. Keep a single identifiable sheet/row reference per paper record. The printed admission state is only a snapshot; the event lead remains responsible for clearance changes and exceptions during an outage.
 
 When connected, reconcile each paper row against the latest digital state. Do not transcribe it as an immediate live scan. Duplicate references are rejected case-insensitively; unchanged records are rejected; conflicting existing facts require a correction. Mark the physical row reconciled only after confirmed success or saved recovery. Store paper and downloaded files only in the approved event records location.
 
