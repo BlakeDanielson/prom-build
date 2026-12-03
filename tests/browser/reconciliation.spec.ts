@@ -71,3 +71,22 @@ test('ordinary organizers cannot correct; blocked storage prevents sending an ad
  await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('nightlight-recovery:'))throw Error('blocked');return original.call(this,k,v);};});
  await page.getByRole('button',{name:'Confirm adjustment'}).click();await expect(page.getByText('No request was sent.',{exact:false})).toBeVisible();expect(sent).toBe(0);
 });
+
+test('explicit clear buttons repair a checkout without changing arrival precision or submitting early',async({page})=>{
+ test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL);const model=await setup(page);let writes=0;
+ const arrival='2026-01-01T01:00:00.123456+00:00';
+ model.state={version:2,status:'departed',checked_in_at:arrival,checked_out_at:'2026-01-01T02:00:00+00:00'};
+ await page.route('**/rpc/reconcile_attendance',async r=>{writes++;const args=r.request().postDataJSON();expect(args.p_in).toBe(arrival);expect(args.p_out).toBeNull();expect(args.p_source).toBe('correction');expect(args.p_expected_version).toBe(2);model.state={...model.state,version:3,status:'inside',checked_out_at:null};await r.fulfill({json:{outcome:'saved',state:model.state}});});
+ await open(page);
+ const originalArrival=await page.getByLabel('Actual arrival',{exact:true}).inputValue();
+ await page.getByRole('button',{name:'Clear departure time',exact:true}).click();
+ await expect(page.getByLabel('Actual departure',{exact:true})).toHaveValue('');
+ await expect(page.getByLabel('Actual arrival',{exact:true})).toHaveValue(originalArrival);
+ await expect(page.getByRole('button',{name:'Review adjustment',exact:true})).toBeVisible();expect(writes).toBe(0);
+ await page.getByLabel('Reason or evidence reference',{exact:true}).fill('Fictional mistaken checkout');await page.getByRole('checkbox').check();
+ await page.getByRole('button',{name:'Review adjustment',exact:true}).click();
+ await expect(page.getByText(/^After: Arrival .*Departure None$/)).toBeVisible();expect(writes).toBe(0);
+ await page.getByRole('button',{name:'Confirm adjustment',exact:true}).click();
+ await expect(page.getByText('Attendance adjustment confirmed.',{exact:false})).toBeVisible();expect(writes).toBe(1);
+ await page.getByRole('button',{name:'Clear arrival time',exact:true}).click();await expect(page.getByLabel('Actual arrival',{exact:true})).toHaveValue('');expect(writes).toBe(1);
+});
