@@ -128,3 +128,20 @@ Limits: SQL role checks exercise hosted authorization, not fresh password sign-i
 ## Ticket distribution — implementation pending release
 
 The distribution branch adds an organizer-only missing-ticket batch RPC, a narrowly scoped public bearer-ticket RPC, mobile pages and a server-side email adapter. Email reservations/acceptance are service-only; organizer receipt reads remain protected by RLS. Existing hosted configuration has only public Supabase values, so email stays disabled until a sender and server secrets are configured. No hosted changes or real email sends were made for this feature. See [distribution setup and acceptance](ticket-distribution.md).
+
+
+## Ticket distribution release — December 2, 2026
+
+PR #11 merged as `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Both PR verification runs passed after bounding QR pixel transfer in the browser test; merged-commit CI run `46996485345` also passed. Production deployment `dpl_HUHh6d1PqPi4ePQ1hVuj8MuXJDNt` is READY for that SHA; the production alias resolves to it. Immutable hostname: `prom-build-5lkuiseo5-blakejdanielson-gmailcoms-projects.vercel.app`. Previous production deployment: `dpl_BM9tJSi8kfA2D2Tg9eoW7RFPyBZz`, SHA `e09f8d818bb4ad14471171b2fe1307b0a8ba070d`.
+
+Hosted migration `20261202233828_ticket_distribution` corresponds to repository `20261202230847_ticket_distribution.sql`. Do not replay it because of the timestamp difference. Email server secrets remain absent and the UI correctly shows email unavailable.
+
+Evidence:
+- CI: typecheck, build, 22 unit/database tests and 44 browser journeys passed.
+- All 44 desktop/mobile Chromium journeys passed against the production bundle with synthetic API mocks. These verify UI behavior, not actual provider delivery.
+- Separate hosted PostgreSQL assertions passed for batch preservation, minimal mobile response, anonymous batch/email denial, service-only email reservation/acknowledgment and idempotent replay, replacement and revocation. Fixtures and fictional provider receipts were rolled back; no email provider was contacted.
+- Existing signed-in organizer UI generated three fictional tickets and skipped two departed attendees in the release rehearsal. Navigation stayed locked until acknowledgment. A private link opened the correct mobile card; organizer revocation then made that page unavailable. The other two issued fictional tickets remain in the rehearsal; their displayed credentials were discarded.
+- No captured errors in the organizer or mobile-ticket browser logs; no Vercel error/fatal runtime logs in the checked release window.
+- Security advisors reported only the previously recorded cancellation-table informational finding and leaked-password-protection warning.
+
+No real recipient email, physical phone camera, printer, fresh sign-in or venue rehearsal was tested in this release. No domain was purchased or Resend account configured as part of these verification results. Preserve ticket/audit rows on rollback; the prior UI does not offer mobile distribution. Email can remain disabled independently of print/link delivery.
