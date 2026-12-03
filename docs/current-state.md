@@ -61,8 +61,14 @@ Local verification: Node 22 typecheck and production build, 22 unit/database tes
 
 PR #11 is merged and deployed. Exact-commit CI and all 44 production-bundle browser journeys passed; the latter use synthetic API mocks. Separate hosted SQL and existing-session UI checks passed for batch generation/preservation, mobile privacy/access and revocation. Email remains unconfigured. See the [distribution release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
 
+## Schoolstub migration — in progress December 2, 2026
+
+The platform now has Schoolstub branding, mark, metadata and download names on the working branch. New production ticket and volunteer links target `https://app.schoolstub.com`; local and preview origins remain local. Existing tickets, private database identifiers, browser recovery markers and email idempotency keys retain their original formats. No schema migration is required.
+
+Local verification passed: Node 22 typecheck, production build, 23 unit/database tests and all 44 desktop/mobile browser journeys (67 total). These changes are not yet merged or deployed. The public marketing apex belongs to the separate Schoolstub site. Resend sender replacement is active and a fictional email was reported delivered; its app-host link resolved correctly. Final branding deployment is in progress; the older release sections above describe evidence at those release times.
+
 ## Branded school pages — development branch, not deployed
 
 The branded-sites branch adds approved hostname-to-site mapping, school home/event pages, explicit event publication in Settings, retained rename aliases, and central Staff sign in with database membership verification and a multi-organization picker. Only published public fields are exposed; private roster/ticket/door routes stay on the app host. No checkout is implemented. Domains and branding require administrator approval/provisioning. See [implementation and rollout](branded-sites-implementation.md). Wildcard DNS, hosted migration and production rollout have not been performed by this work.
 
-Local branded-sites verification: Node 22 typecheck/build, 24 unit/database tests and 54 desktop/mobile browser journeys passed. Public host and Auth browser responses are fictional fixtures; embedded PostgreSQL tests exercise all migrations. Desktop/mobile event screenshots inspected. This is not hosted or physical-device acceptance.
+Local branded-sites verification after integrating Schoolstub main `1a4a92b`: Node 22 typecheck/build, 25 unit/database tests and 54 desktop/mobile browser journeys passed. Public host and Auth browser responses are fictional fixtures; embedded PostgreSQL tests exercise all migrations. Desktop/mobile event screenshots inspected. This is not hosted or physical-device acceptance.

@@ -1,11 +1,11 @@
 version = 1
-name = "Nightlight"
+name = "Schoolstub"
 
 [setup]
 script = "bash scripts/development.sh setup"
 
 [[actions]]
-name = "Run Nightlight"
+name = "Run Schoolstub"
 icon = "run"
 command = "bash scripts/development.sh dev"
 

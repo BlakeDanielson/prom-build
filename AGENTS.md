@@ -1,10 +1,10 @@
-# Nightlight contributor guide
+# Schoolstub contributor guide
 
 ## Start here
 
 Read `docs/current-state.md` for implemented features, known limits and next work; `docs/pilot-readiness.md` for pilot scope and acceptance; `docs/decisions.md` for durable product decisions; and `docs/development.md` for local setup. Consult `docs/live-workspace.md` before changing hosted behavior and `docs/testing-and-release.md` before release. Keep these documents current when behavior or verification evidence changes.
 
-Nightlight serves after-prom organizers, door volunteers and families. The public repository is BlakeDanielson/prom-build. The synthetic demo and the hosted organizer application are separate experiences; do not infer live capabilities from demo screens.
+Schoolstub serves after-prom organizers, door volunteers and families. The public repository is BlakeDanielson/prom-build. The synthetic demo and the hosted organizer application are separate experiences; do not infer live capabilities from demo screens.
 
 ## Code map
 

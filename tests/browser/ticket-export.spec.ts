@@ -27,7 +27,7 @@ test('organizer exports a decodable PNG and prints only the ticket',async({page}
  await page.getByRole('button',{name:'View Export Fictional Guest',exact:true}).click();
  await page.getByRole('button',{name:'Issue QR ticket',exact:true}).click();
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download QR image',exact:true}).click();const download=await downloadPromise;
- expect(download.suggestedFilename()).toBe('nightlight-ticket-EXPORT-001.png');
+ expect(download.suggestedFilename()).toBe('schoolstub-ticket-EXPORT-001.png');
  const png=await readFile((await download.path())!);expect(png.subarray(1,4).toString()).toBe('PNG');
  const pixels=await page.evaluate(async encoded=>{const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);return {data:Array.from(ctx.getImageData(0,0,canvas.width,canvas.height).data),width:canvas.width,height:canvas.height};},png.toString('base64'));
  expect(jsQR(new Uint8ClampedArray(pixels.data),pixels.width,pixels.height)?.data).toBe(credential);

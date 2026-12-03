@@ -9,7 +9,7 @@ export default function QrScanner({disabled,onRead,mode,onModeChange,onFind}:{di
  const stop=useCallback(()=>{generation.current++;if(timer.current)clearTimeout(timer.current);stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(video.current)video.current.srcObject=null;setRunning(false);},[]);
  useEffect(()=>{if(disabled)stop();},[disabled,stop]);
  useEffect(()=>{const hidden=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',hidden);return()=>{document.removeEventListener('visibilitychange',hidden);stop();};},[stop]);
- function read(value:string){stop();const trimmed=value.trim();if(!validTicketCredential(trimmed)){setNotice('This is not a Nightlight ticket. Try again or use roster lookup.');return;}setCode('');setNotice('QR read. Checking ticket…');onRead(trimmed,mode);}
+ function read(value:string){stop();const trimmed=value.trim();if(!validTicketCredential(trimmed)){setNotice('This is not a Schoolstub ticket. Try again or use roster lookup.');return;}setCode('');setNotice('QR read. Checking ticket…');onRead(trimmed,mode);}
  async function start(){if(disabled||running)return;stop();const current=generation.current;setRunning(true);setNotice('Allow camera access to scan. Images stay on this device.');try{
   const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
   if(current!==generation.current){media.getTracks().forEach(track=>track.stop());return;}stream.current=media;if(!video.current){stop();return;}video.current.srcObject=media;await video.current.play();

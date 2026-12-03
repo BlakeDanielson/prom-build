@@ -1,6 +1,6 @@
 # Ticket distribution
 
-Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Printing, mobile pages and links are live; email remains disabled pending Resend configuration and a verified sender. See [hosted release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
+Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Printing, mobile pages and links are live; Schoolstub email delivery is configured and a fictional sender/link rehearsal passed; see the dated migration evidence below. See [hosted release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
 
 ## Organizer flow
 
@@ -22,9 +22,9 @@ The server-only Next.js route `/api/tickets/email` uses Resend's HTTPS send API.
 
 Server environment variables (production only until an isolated staging provider/database exists):
 
-- `SUPABASE_SERVICE_ROLE_KEY`: secret for the Nightlight Supabase project.
+- `SUPABASE_SERVICE_ROLE_KEY`: secret for the Schoolstub Supabase project.
 - `RESEND_API_KEY`: sending key for the approved Resend account/domain.
-- `TICKET_EMAIL_FROM`: verified sender, for example `Nightlight <tickets@example.test>` (fictional example).
+- `TICKET_EMAIL_FROM`: verified sender, for example `Schoolstub <tickets@example.test>` (fictional example).
 - `TICKET_APP_ORIGIN`: canonical HTTPS origin, without a trailing slash, used in emailed links.
 
 Without all required configuration, the UI says email is not configured and the server returns 503 without contacting the provider. Printing and link copying remain available. Do not put real secrets in `.env.example`, commits, chat or browser code. Configure through the hosting provider's secret inputs. Disable email click tracking for bearer links and verify that the provider preserves URL fragments; no analytics/tracking should be added to ticket pages.
@@ -47,10 +47,27 @@ References: [Resend send API](https://resend.com/docs/api-reference/emails/send-
 
 Apply `20261202230847_ticket_distribution.sql` once after checking actual hosted migration history; its generated timestamp precedes the existing recovery filename, but it does not replace or depend on recovery functions. Deploy the matching UI. Verify organization/volunteer isolation, hash-only credentials, existing-ticket preservation, whole-batch rollback on foreign attendee, replacement and revocation, mobile privacy, multi-page printing and correct email recipient. Preserve ticket and email audit records on rollback; disable email configuration if sending must be stopped.
 
-No live provider email or physical phone/printer test has been performed for this feature. Use fictional data until the pilot is approved.
+One fictional Nightlight email was accepted by the provider during setup; inbox delivery was not confirmed. No physical phone/printer test has been performed for this feature. Use fictional data until the pilot is approved.
 
 Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
 
 ## Pilot email plan
 
-Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Domain registration, sender verification, server secrets and a real authorized-recipient test remain setup steps; a quoted domain is not a purchased domain.
+Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Schoolstub domain registration, sender verification and production secrets are configured. An authorized-recipient test of the new sender was reported delivered by Resend; its app-host ticket link resolved correctly.
+
+
+## Initial Nightlight setup — superseded December 2, 2026
+
+`nightlighttickets.com` is registered through Vercel for one year at a $12.03 base price, with auto-renew off. It is connected to the Nightlight project and serves `/organizer` over HTTPS. Resend verified the domain with its supplied DKIM TXT and `rsend`/`send` CNAME records; DMARC is initially `p=none`. Receiving and tracking were not enabled. This sending setup does not create an inbox at `tickets@nightlighttickets.com`.
+
+GitHub login reused the owner's existing Resend workspace. Additional teams were marked as a paid feature, so this setup uses a Nightlight-specific domain and sending-only API key restricted to it. Free-plan sending allowances are shared with the other applications in that workspace; do not assume the whole daily allowance is available to Nightlight.
+
+At initial setup Vercel Production received sensitive `RESEND_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` values, plus `TICKET_EMAIL_FROM=Nightlight <tickets@nightlighttickets.com>` and `TICKET_APP_ORIGIN=https://nightlighttickets.com`. Preview/development do not receive these settings. The server credential currently uses the legacy service-role key; replace it with a supported Supabase secret key and verify its RPC behavior before the dashboard's announced early-2027 legacy-key retirement. Never copy either credential into repository docs or test artifacts.
+
+All 44 synthetic browser journeys passed on the custom domain before email activation. Final email acceptance is recorded separately in the live workspace.
+
+## Schoolstub sender migration — December 2, 2026
+
+The approved replacement sender is `Schoolstub <tickets@schoolstub.com>`, with canonical emailed links at `https://app.schoolstub.com`. Resend reports the domain verified and ready; DKIM and sending records are configured, with DMARC initially `p=none`. The old Nightlight sender domain and sending key have been removed from Resend; the registered backup domain remains. Production sender/origin settings have been updated for the next deployment. A new sending-only key restricted to schoolstub.com is installed as a sensitive Production secret. Production deployment `dpl_5VyRMAUaFo1J3RhKMaCt4GAMA5Fm` activated these settings. A fresh fictional ticket sent to the authorized test recipient was accepted by the app and reported delivered by Resend. The visible email used the Schoolstub sender and preserved its app-host fragment link; the mobile page resolved the correct attendee. Inbox placement, physical QR scanning and printer acceptance remain unverified.
+
+A sender/origin change alters the immutable email-request hash. Before sending again after migration, review any prior unconfirmed attempt in the organizer receipts/provider logs; do not blindly replay or recreate an uncertain email. Previously accepted receipts remain historical evidence. Existing ticket credentials and provider idempotency keys keep their legacy format.
