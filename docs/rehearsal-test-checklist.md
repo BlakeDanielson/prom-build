@@ -64,7 +64,7 @@ Use statuses **Not run / Pass / Fail / Blocked / Not applicable with reason** in
 
 ### P00 — Continuous camera (next; physical acceptance still open)
 
-Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21). Verify it is deployed and refresh the phone before starting. This replaces the old stop-camera-after-every-code behavior; every attendance write still requires confirmation.
+Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21), deployed as `e21be48cd7cf93ad7bf5debb9ae74a59cc4d8528` on READY production `dpl_G6b6jFRRbnWmLrbYgHzru7C4pZma`. Refresh the phone before starting. Local release suite: 27 unit/database + 64 browser tests passed; both final-head CI runs passed; 18 deployed-app QR/admission/recovery tests passed with mocked APIs. These do not establish physical continuous-camera acceptance. This replaces the old stop-camera-after-every-code behavior; every attendance write still requires confirmation.
 
 - [ ] Record phone model, OS/browser version and current release. Start camera once; scan RECON-001 in **Check out** mode. Verify correct identity and Inside, then **Cancel**. Do not confirm departure for this check.
 - [ ] Keep the same QR in view after cancel: it must not repeatedly reopen. Move it out of view briefly (at least one second), then show it again. Confirmation must return without another Start camera or browser permission prompt. Cancel again; counts remain **2 inside, 1 departed, 0 not arrived**.
