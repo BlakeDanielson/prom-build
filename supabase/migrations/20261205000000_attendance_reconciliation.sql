@@ -1,4 +1,6 @@
 -- Append-only adjustments plus a private projection shared by every attendance reader/writer.
+-- Keep backfill and trigger installation atomic with respect to in-flight scans.
+lock table public.attendance_log in access exclusive mode;
 create table public.event_leads (
  event_id uuid not null references public.events, user_id uuid not null references auth.users,
  primary key(event_id,user_id)
