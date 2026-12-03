@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
+  // Preserve the original origin for internal host rewrites (including loopback).
+  skipProxyUrlNormalize: true,
   devIndicators: false,
   poweredByHeader: false,
   async headers() {

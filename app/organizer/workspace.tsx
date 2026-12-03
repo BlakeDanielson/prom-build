@@ -6,6 +6,8 @@ import { validateEvent } from '@/lib/live/validation';
 import { parseRosterCsv, previewRosterImport, type RosterEntry } from '@/lib/live/roster-import';
 import SchoolstubMark from '../schoolstub-mark';
 import EventOverview from './event-overview';
+import PublicationEditor from './publication';
+import {staffContext} from '@/lib/public/routing';
 import {ArrowLeft,ScanLine,LayoutDashboard,Users,Activity,Settings} from 'lucide-react';
 import DoorPanel from './door-panel';
 import Tickets from './tickets';
@@ -31,6 +33,8 @@ export default function Workspace() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId,setOrganizationId]=useState('');
+  const [contextDenied,setContextDenied]=useState(false);
   const [events, setEvents] = useState<Event[]>([]);
   const [active, setActive] = useState<Event | null>(null);
   const [roster, setRoster] = useState<Person[]>([]);
@@ -51,7 +55,7 @@ export default function Workspace() {
       setUser(session?.user ?? null);
       if (identity.current !== (session?.user.id ?? null)) {
         identity.current = session?.user.id ?? null;
-        setActive(null); setPerson(null); setDoorLocked(false); setRoster([]); setEvents([]); setOrganizations([]); setLoadedUser(null);
+        setOrganizationId(''); setContextDenied(false); setActive(null); setPerson(null); setDoorLocked(false); setRoster([]); setEvents([]); setOrganizations([]); setLoadedUser(null);
       }
       setReady(true);
     });
@@ -61,11 +65,22 @@ export default function Workspace() {
   useEffect(() => {
     if (!db || !user) return;
     let alive = true;
-    Promise.all([db.from('organizations').select('id,name'), db.from('events').select('*').order('event_date')]).then(([orgs, saved]) => {
-      if (!alive) return;
-      if (orgs.error || saved.error) { setNotice('Could not load your workspace. Check your connection and try signing in again.'); return; }
-      setOrganizations(orgs.data ?? []); setEvents(saved.data ?? []); setLoadedUser(user.id);
-    });
+    const requested=staffContext(new URLSearchParams(window.location.search));
+    (async()=>{
+      // The RPC checks current membership in PostgreSQL; context is never authorization.
+      const context=requested&&requested!=='invalid'?await db.rpc('staff_site_context',{p_site:requested.site,p_event:requested.event}):null;
+      if(!alive)return;
+      if(requested==='invalid'||context?.error){setContextDenied(true);setLoadedUser(user.id);return;}
+      const [orgs,saved]=await Promise.all([db.from('organizations').select('id,name'),db.from('events').select('*').order('event_date')]);
+      if(!alive)return;
+      if(orgs.error||saved.error){setNotice('Could not load your workspace. Check your connection and try signing in again.');return;}
+      const org=context?.data?.organization_id;
+      if(requested&&(!org||!orgs.data?.some(o=>o.id===org))){setContextDenied(true);setLoadedUser(user.id);return;}
+      setContextDenied(false);setOrganizations(orgs.data??[]);setEvents(saved.data??[]);
+      setOrganizationId(org??'');
+      if(context?.data?.event_id){const selected=saved.data?.find(e=>e.id===context.data.event_id&&e.organization_id===org);if(!selected){setContextDenied(true);}else setActive(selected);}
+      setLoadedUser(user.id);
+    })().catch(()=>{if(alive)setNotice('Could not verify school access. Reload to try again.');});
     return () => { alive = false; };
   }, [db, user?.id]);
 
@@ -171,7 +186,8 @@ export default function Workspace() {
     :!ready?<p role="status">Checking your sign-in…</p>
     :!user?<section className="organizer-space-card signin-card"><h1>Welcome, organizers.</h1><p>Sign in to prepare your event and manage attendance. Access is by invitation.</p><form onSubmit={signIn}><label>Email<input name="email" type="email" autoComplete="username" required/></label><label>Password<input name="password" type="password" autoComplete="current-password" required/></label><button disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form><p>Need access or a password reset? Contact your organizer.</p></section>
     :loadedUser!==user.id?<p role="status">Loading your workspace… If this persists, reload to retry.</p>
-    :!active?<section className="event-picker"><div className="live-heading"><div><h1>Your events</h1><p>Choose an event to get started.</p></div>{organizations.length>0&&<button onClick={()=>setCreate(!create)}>Create event</button>}</div><div className="event-list">{events.map(event=><button key={event.id} onClick={()=>choose(event)}><strong>{event.name}</strong><span>{event.event_date} · {event.venue}</span></button>)}</div>{!events.length&&<p>No events saved yet.</p>}{!organizations.length&&<p>Your account has no organization access. Ask your organizer to add you.</p>}{create&&<section className="organizer-space-card"><h2>Create an event</h2><form onSubmit={createEvent}><label>Organization<select name="organization">{organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label><label>Event name<input name="name" maxLength={120} required /></label><label>Venue<input name="venue" maxLength={200} required /></label><label>Event date<input name="date" type="date" required /></label><label>Attendee limit<input name="capacity" type="number" min={1} max={200} defaultValue={200} required /></label><button disabled={busy}>Save event</button></form><button className="secondary-button" onClick={()=>setCreate(false)}>Cancel</button></section>}</section>
+    :contextDenied?<section className="organizer-space-card"><h1>School access unavailable</h1><p>Your account does not have access to this school or the sign-in link is invalid. Contact the organizer for access.</p><a href="/organizer">Open your own workspace</a></section>
+    :!active?<section className="event-picker"><div className="live-heading"><div><h1>Your events</h1><p>Choose an event to get started.</p></div>{organizations.length>0&&<button onClick={()=>setCreate(!create)}>Create event</button>}</div><label>School or group<select value={organizationId} onChange={e=>setOrganizationId(e.target.value)}><option value="">All your organizations</option>{organizations.map(org=><option key={org.id} value={org.id}>{org.name}</option>)}</select></label><div className="event-list">{events.filter(event=>!organizationId||event.organization_id===organizationId).map(event=><button key={event.id} onClick={()=>choose(event)}><strong>{event.name}</strong><span>{event.event_date} · {event.venue}</span></button>)}</div>{!events.length&&<p>No events saved yet.</p>}{!organizations.length&&<p>Your account has no organization access. Ask your organizer to add you.</p>}{create&&<section className="organizer-space-card"><h2>Create an event</h2><form onSubmit={createEvent}><label>Organization<select name="organization" defaultValue={organizationId}>{organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label><label>Event name<input name="name" maxLength={120} required /></label><label>Venue<input name="venue" maxLength={200} required /></label><label>Event date<input name="date" type="date" required /></label><label>Attendee limit<input name="capacity" type="number" min={1} max={200} defaultValue={200} required /></label><button disabled={busy}>Save event</button></form><button className="secondary-button" onClick={()=>setCreate(false)}>Cancel</button></section>}</section>
     :scanner?<><button className="text-button scanner-back" disabled={doorLocked} onClick={()=>navigate('overview')}><ArrowLeft aria-hidden="true"/> Exit scanner</button><DoorPanel db={db} eventId={active.id} organizerId={user.id} onLockChange={setDoorLocked}/></>
     :<div className="live-shell"><nav className="live-nav" aria-label="Event navigation"><button className="event-switch" disabled={doorLocked} onClick={()=>{setActive(null);setPerson(null);}}><ArrowLeft aria-hidden="true"/> All events</button>{([['overview','Overview',LayoutDashboard],['attendees','Attendees',Users],['team','Team',Users],['activity','Activity',Activity],['settings','Settings',Settings]] as const).map(([key,label,Icon])=><button key={key} disabled={doorLocked} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Icon aria-hidden="true"/>{label}</button>)}</nav><div className="live-content"><div className="live-heading"><div><h1>{person?person.name:view==='overview'?active.name:view==='settings'?'Event details':view.charAt(0).toUpperCase()+view.slice(1)}</h1><p>{person?person.external_id:active.event_date} · {view==='overview'?active.venue:active.name}</p></div><button disabled={doorLocked} onClick={()=>navigate('scanner')}><ScanLine aria-hidden="true"/> Open scanner</button></div>
     {loadedEvent!==active.id?<p role="status">Loading roster…</p>:<>
@@ -181,7 +197,7 @@ export default function Workspace() {
       <button className="secondary-button" onClick={()=>setImporting(false)}>Close import</button></section>}<TicketBatch key={active.id} db={db} eventId={active.id} eventName={active.name} eventDate={active.event_date} venue={active.venue} roster={roster} onLockChange={setDoorLocked}/><section className="organizer-space-card"><h2>Roster</h2><p>{roster.length} of {active.capacity} attendees saved</p><ul className="roster-list">{roster.filter(p=>`${p.name} ${p.external_id}`.toLowerCase().includes(query.toLowerCase().trim())).map(p=><li key={p.id} className="attendee-row"><div><strong>{p.name}</strong><span>{p.external_id}</span></div><button className="secondary-button" disabled={doorLocked} onClick={()=>{setPerson(p);window.scrollTo(0,0);}}>View {p.name}</button></li>)}</ul>{!roster.length&&<p>No attendees saved yet. Add one or import your roster.</p>}{roster.length>0&&!roster.some(p=>`${p.name} ${p.external_id}`.toLowerCase().includes(query.toLowerCase().trim()))&&<p>No matching attendees.</p>}</section></>)}
     {view==='team'&&<section className="organizer-space-card"><VolunteerAccess key={active.id} db={db} eventId={active.id}/></section>}
     {view==='activity'&&<><AttendanceExport key={active.id} db={db} eventId={active.id}/><section className="organizer-space-card"><AttendanceHistory key={active.id} db={db} eventId={active.id} roster={roster} expanded/></section></>}
-    {view==='settings'&&<section className="organizer-space-card"><h2>Saved event details</h2><dl className="event-facts"><div><dt>Name</dt><dd>{active.name}</dd></div><div><dt>Date</dt><dd>{active.event_date}</dd></div><div><dt>Venue</dt><dd>{active.venue}</dd></div><div><dt>Attendee limit</dt><dd>{active.capacity}</dd></div></dl><p>These details are read-only. Event editing is not available yet.</p></section>}
+    {view==='settings'&&<><PublicationEditor key={active.id} db={db} eventId={active.id} organizationId={active.organization_id} eventName={active.name} onLockChange={setDoorLocked}/><section className="organizer-space-card"><h2>Saved event details</h2><dl className="event-facts"><div><dt>Name</dt><dd>{active.name}</dd></div><div><dt>Date</dt><dd>{active.event_date}</dd></div><div><dt>Venue</dt><dd>{active.venue}</dd></div><div><dt>Attendee limit</dt><dd>{active.capacity}</dd></div></dl><p>These details are read-only. Event editing is not available yet.</p></section></>}
     </>}
     </div></div>}
   </main>;

@@ -1,0 +1,43 @@
+# Schoolstub addresses and hosting
+
+December 2, 2026. Public and app hostnames connected; see release evidence below.
+
+| Address | Purpose |
+| --- | --- |
+| `schoolstub.com` | Public marketing site, separate Vercel project `schoolstub-site`, root `public-site/`. |
+| `www.schoolstub.com` | Permanent redirect to the public apex. |
+| `app.schoolstub.com/organizer` | Existing organizer platform, Vercel project `prom-build`. |
+| `app.schoolstub.com/door?event=…#pass=…` | Existing private, scoped volunteer link. |
+| `app.schoolstub.com/ticket#code=…` | Existing private attendee ticket link. |
+| `app.schoolstub.com/e/<event-slug>` | Proposed public event/purchase page; not implemented. |
+
+Updated direction: design persistent school/group subdomains for the first public event pages; customer-owned domains can follow using the same mapping. See [branded address proposal](branded-event-addresses.md). Existing app routes remain live while this is implemented. Friendly slugs identify public event pages only; they do not grant organizer, volunteer or attendee access. Preserve private credential fragments and existing access boundaries. Do not publish real ticket/pass links in docs, analytics or outreach examples.
+
+The platform currently serves a synthetic demo at `/`; initially link organizers directly to `/organizer`. A future platform release can redirect the app root and relocate the demo deliberately. Adding a domain does not rename the platform UI or change authentication.
+
+Before enabling the app hostname, verify its exact current production deployment, DNS and HTTPS. Confirm required Supabase redirect allowlists for any email-link flows, and set `TICKET_APP_ORIGIN` to the app host when ticket email is configured. Do not enable email or add unrelated credentials as part of domain work. Keep existing Vercel URLs working to preserve previously issued links and bookmarks.
+
+Public site: separate static project, no shared cookies/database credentials, no analytics or backend forms. The site can be published independently of real-event platform readiness. Use Vercel-returned DNS targets, preserve unrelated email records, and verify apex/www redirects and app routes after connection.
+
+## Project identifiers
+
+- Team: `team_2UzP09MeTcyuptA37fgjBfuX`
+- Public site: `prj_v41p9ZTxWGzVSl70cvuBEXcTuuZz`
+- Existing platform: `prj_gIywbpBrYIMvgelNNqzurfsaYx0i`
+
+Domain registration completed December 2, 2026 for one year at $12.03; auto-renew is off. No registrant contact details are stored in the repository.
+
+## Public-site release evidence — December 2, 2026
+
+Production deployment `dpl_5nxXLhmcEVfQ1ZT7RvSW4a5bjvL1` is READY for commit `f573e2a7f99c9eabb7bbfa4dd4a4a680bd65f15c` on `codex/schoolstub-public-site`. Public alias: https://schoolstub-site.vercel.app. This first deployment was created automatically by the new Vercel project's Git integration; no platform production deployment was promoted by this work.
+
+Hosted Chromium checks passed at 1440, 768, 390 and 320px: no horizontal overflow or missing assets/page errors, anchor navigation, contact destination, and keyboard FAQ operation. HTTPS and configured security headers verified. No physical-device test, contact email send or payment performed. Repository CI run `46997892050` passed typecheck, unit/database tests and build, but failed one platform mobile distribution test at its final checkbox interaction (43 browser tests passed). This branch predates the platform’s later test change; the public-site acceptance checks above passed independently. Do not describe this repository run as green.
+
+
+## Custom-domain acceptance — December 2, 2026
+
+Registration order completed, Vercel domain ownership verified, and DNS reports no misconfiguration for apex, www and app. https://schoolstub.com serves the public site; https://www.schoolstub.com redirects to the apex. Initial certificate propagation briefly produced an apex mismatch; subsequent Chromium checks on schoolstub.com passed at all four viewport widths with certificate validation enabled. Public security headers are present.
+
+https://app.schoolstub.com/organizer, /door and /ticket respond over HTTPS from the existing platform. The app alias resolved to READY deployment `dpl_5V1EYsw6gT4fGE1VeMe4XFd4KEpw`, main commit `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. This chat attached a hostname; it did not promote that platform release. No account login, attendance writes or ticket email sends were performed for the domain check. Existing provider URLs remain intact. App root is still the synthetic demo; public event purchase routes are still proposed.
+
+Registration expires December 2, 2027; auto-renew disabled as requested. The purchase price reported by the registrar is $12.03; any invoice tax or fees can be reviewed in Vercel billing. Live ticket email origin and authentication redirect settings require review when those flows are enabled for this hostname.
