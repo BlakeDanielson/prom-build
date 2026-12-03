@@ -9,12 +9,12 @@ export function normalizeHost(raw: string | null): string | null {
  return host;
 }
 export function isAppHost(host: string): boolean {
- const allowed=['app.schoolstub.com','nightlighttickets.com','prom-build.vercel.app',process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,...(process.env.APP_LEGACY_HOSTS??'').split(',')];
+ const allowed=['app.schoolstub.com','prom-build.vercel.app',process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,...(process.env.APP_LEGACY_HOSTS??'').split(',')];
  if (!process.env.VERCEL) allowed.push('localhost','127.0.0.1');
  return allowed.filter(Boolean).includes(host);
 }
 export function isPublicHost(host: string): boolean {
- if (host==='schoolstub.com' || host.endsWith('.vercel.app') || host==='localhost' || host.endsWith('.localhost')) return false;
+ if (host==='nightlighttickets.com' || host==='schoolstub.com' || host.endsWith('.vercel.app') || host==='localhost' || host.endsWith('.localhost')) return false;
  if(host.endsWith('.schoolstub.com')) {const label=host.slice(0,-15);return !label.includes('.')&&!reserved.has(label);}
  return host.includes('.'); // Custom hosts still require an active verified database mapping.
 }

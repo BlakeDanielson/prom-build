@@ -14,6 +14,7 @@ test('host routing rejects private paths and spoofed internal context; staff des
  for(const raw of ['evil.test/app.schoolstub.com','app.schoolstub.com@evil.test','app.schoolstub.com,evil.test','app.schoolstub.com.','a..com','a\\b.com','x.com:99999'])assert.equal(normalizeHost(raw),null);
  for(const host of ['schoolstub.com','app.schoolstub.com','mail.schoolstub.com','a.b.schoolstub.com','evil.vercel.app'])assert.equal(isPublicHost(host),false);
  assert.equal(isPublicHost('maple.schoolstub.com'),true);
+ assert.equal(isPublicHost('nightlighttickets.com'),false);
  for(const path of ['/ticket','/door','/organizer','/api/tickets/email','/sites/x','//evil.com','/%2f'])assert.equal(publicSlug(path),null);
  assert.equal(staffContext(new URLSearchParams('site='+site+'&next=https://evil.test')),'invalid');
  assert.equal(staffContext(new URLSearchParams('site='+site+'&site='+site2)),'invalid');
@@ -26,7 +27,7 @@ test('host routing rejects private paths and spoofed internal context; staff des
  assert.equal(rewritten.headers.get('cache-control'),'private, no-store');
  for(const path of ['/ticket','/door','/organizer','/api/tickets/email','/sites/concert'])assert.equal(proxy(request('maple.schoolstub.com',path)).status,404);
  assert.equal(proxy(request('app.schoolstub.com','/sites/concert',{'x-schoolstub-host':'maple.schoolstub.com'})).status,404);
- for(const host of ['app.schoolstub.com','nightlighttickets.com','prom-build.vercel.app']) {
+ for(const host of ['app.schoolstub.com','prom-build.vercel.app']) {
   for(const path of ['/organizer','/door','/ticket']) assert.equal(proxy(request(host,path)).headers.get('x-middleware-next'),'1');
  }
 });

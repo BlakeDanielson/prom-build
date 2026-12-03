@@ -39,4 +39,4 @@ Node 22 typecheck, all 25 unit/embedded PostgreSQL tests, production build and a
 
 Schoolstub PR #13/main `1a4a92b` was integrated after the initial implementation. The full suite passed again (25 unit/database + 54 browser), preserving the new brand and central private-link helpers. A separate direct server render with both public connection values empty confirmed the public setup state without demo data. The feature PR is [#14](https://github.com/BlakeDanielson/prom-build/pull/14).
 
-Release review: the known nightlighttickets.com legacy app origin is explicitly allowed by default. Production has no APP_LEGACY_HOSTS setting; relying on that optional setting would break existing private links and origin-bound recovery. Regression coverage checks organizer/door/ticket routing on all three permanent app origins.
+December 2 release direction: Blake explicitly retired the Nightlight website alias. nightlighttickets.com now fails closed and its Vercel binding will be removed; the registered backup domain remains with auto-renew off. Stored ticket credentials, recovery keys and historical audit records retain their internal formats.
