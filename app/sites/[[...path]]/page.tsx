@@ -7,6 +7,7 @@ import {isPublicHost,normalizeHost,staffLink} from '@/lib/public/routing';
 import './public.css';
 export const dynamic='force-dynamic';
 type Props={params:Promise<{path?:string[]}>};
+const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 async function context(props:Props){
  const {path=[]}=await props.params,host=(await headers()).get('x-schoolstub-host');
  if(!host||normalizeHost(host)!==host||!isPublicHost(host)||path.length>1)notFound();
@@ -16,12 +17,14 @@ async function context(props:Props){
  return {site,event,canonical,host,path};
 }
 export async function generateMetadata(props:Props):Promise<Metadata>{
+ if(!configured)return {title:'School page setup | Schoolstub'};
  const {site,event,canonical}=await context(props);const title=event?`${event.title} · ${site.name}`:site.name;
  return {title,description:event?.description||site.description,alternates:{canonical},openGraph:{title,description:event?.description||site.description,url:canonical,siteName:site.name,images:event?.artwork_url?[{url:event.artwork_url,alt:event.title}]:site.logo_url?[{url:site.logo_url,alt:site.name}]:[]}};
 }
 const date=(value:string)=>new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
 const status={published:'Event information',sold_out:'Sold out',cancelled:'Cancelled'};
 export default async function PublicPage(props:Props){
+ if(!configured)return <main className="school-public"><section className="school-hero"><p className="school-eyebrow">Schoolstub</p><h1>School pages are being set up.</h1><p>This address is not ready yet. Please contact your organizer for event information.</p></section></main>;
  const {site,event,canonical,host,path}=await context(props);
  // An explicit empty fragment prevents browsers carrying a private fragment through a redirect.
  if(host!==site.hostname||(event&&path[0]!==event.slug))permanentRedirect(canonical+'#');
