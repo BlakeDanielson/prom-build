@@ -9,7 +9,7 @@ export function normalizeHost(raw: string | null): string | null {
  return host;
 }
 export function isAppHost(host: string): boolean {
- const allowed=['app.schoolstub.com','prom-build.vercel.app',process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,...(process.env.APP_LEGACY_HOSTS??'').split(',')];
+ const allowed=['app.schoolstub.com','nightlighttickets.com','prom-build.vercel.app',process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,...(process.env.APP_LEGACY_HOSTS??'').split(',')];
  if (!process.env.VERCEL) allowed.push('localhost','127.0.0.1');
  return allowed.filter(Boolean).includes(host);
 }

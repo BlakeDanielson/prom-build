@@ -26,7 +26,9 @@ test('host routing rejects private paths and spoofed internal context; staff des
  assert.equal(rewritten.headers.get('cache-control'),'private, no-store');
  for(const path of ['/ticket','/door','/organizer','/api/tickets/email','/sites/concert'])assert.equal(proxy(request('maple.schoolstub.com',path)).status,404);
  assert.equal(proxy(request('app.schoolstub.com','/sites/concert',{'x-schoolstub-host':'maple.schoolstub.com'})).status,404);
- assert.equal(proxy(request('app.schoolstub.com','/ticket')).headers.get('x-middleware-next'),'1');
+ for(const host of ['app.schoolstub.com','nightlighttickets.com','prom-build.vercel.app']) {
+  for(const path of ['/organizer','/door','/ticket']) assert.equal(proxy(request(host,path)).headers.get('x-middleware-next'),'1');
+ }
 });
 test('public publication is isolated, published-only, immutable across renames and membership checked',async()=>{
  const db=new PGlite();const rpc=async(name:string,args:unknown[])=>{const r=await db.query<{result:any}>(`select public.${name}(${args.map((_,i)=>`$${i+1}`).join(',')}) result`,args);return r.rows[0].result;};
