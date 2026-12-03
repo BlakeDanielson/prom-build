@@ -1,5 +1,7 @@
 # Platform plan
 
+December 2 update: [the consolidated delivery plan](delivery-plan.md) reconciles this original roadmap with the latest chats. Pilot range is now 20–200; optional integrated purchasing (Stripe first, Square planned) supersedes external-payments-only as future scope. Neither integration is implemented.
+
 ## Product and current commitment
 
 Nightlight helps parent-run after-prom organizers prepare attendees and record arrivals/departures, with live guardian agreements and notifications planned next. The buyer is the organizer; operators are volunteers; families use registration, agreement, and ticket flows.
