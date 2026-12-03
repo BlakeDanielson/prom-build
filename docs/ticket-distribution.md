@@ -1,6 +1,6 @@
 # Ticket distribution
 
-Implemented on `codex/ticket-distribution`; not merged or deployed. PR #10's earlier hosted-release evidence is merged. This feature needs its own migration and release acceptance.
+Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Printing, mobile pages and links are live; email remains disabled pending Resend configuration and a verified sender. See [hosted release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
 
 ## Organizer flow
 
@@ -50,3 +50,7 @@ Apply `20261202230847_ticket_distribution.sql` once after checking actual hosted
 No live provider email or physical phone/printer test has been performed for this feature. Use fictional data until the pilot is approved.
 
 Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
+
+## Pilot email plan
+
+Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Domain registration, sender verification, server secrets and a real authorized-recipient test remain setup steps; a quoted domain is not a purchased domain.
