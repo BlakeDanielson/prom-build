@@ -54,3 +54,7 @@ Run the full verification suite after changes to request settlement or export. C
 ## Branded sites release gate
 
 Follow [branded site rollout](branded-sites-implementation.md#coordinated-hosted-rollout-checklist-not-yet-performed). Local tests now include fictional hostname routing, public projection privacy and central staff context. Do not bind a wildcard before safe host routing is deployed and verified. Keep the separate marketing project and private app links intact. Publication/domain deactivation is the rollback control; hostname and slug ownership records must remain reserved. Production checks must exercise actual mapped domains, Supabase membership and uncached public reads, beyond the local browser fixture.
+
+## Continuous camera acceptance
+
+The QR browser regression uses actual synthetic QR pixels and one capture stream across cancel, delayed save and next-ticket confirmation. It checks paused decoding, same-code suppression/rearming, current mode, explicit writes and track shutdown on offline, page hidden and session exit. Physical Safari/Android must separately verify permission behavior, camera preview continuity, consecutive tickets and no extra start/next tap after confirmation or cancellation. An unresolved save must still block new scans; refresh/recovery must not discard it.
