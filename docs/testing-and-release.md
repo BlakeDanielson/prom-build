@@ -48,3 +48,7 @@ Remaining acceptance includes a physical iPhone rehearsal of the redesigned layo
 ## Recovery/export regression and release checks
 
 Run the full verification suite after changes to request settlement or export. Coverage includes saved/cancelled recovery replay, delayed manual/QR rejection after cancellation, actor isolation and revoked access, ticket revocation after a lost response, reload/offline behavior, blocked storage and actual CSV downloads. Embedded PostgreSQL tests are sequential; separate-connection hosted races and physical devices remain release acceptance requirements. Follow the maintenance and compatible-rollback procedure in [pilot readiness](pilot-readiness.md#recovery-and-export-rollout).
+
+## Branded sites release gate
+
+Follow [branded site rollout](branded-sites-implementation.md#coordinated-hosted-rollout-checklist-not-yet-performed). Local tests now include fictional hostname routing, public projection privacy and central staff context. Do not bind a wildcard before safe host routing is deployed and verified. Keep the separate marketing project and private app links intact. Publication/domain deactivation is the rollback control; hostname and slug ownership records must remain reserved. Production checks must exercise actual mapped domains, Supabase membership and uncached public reads, beyond the local browser fixture.
