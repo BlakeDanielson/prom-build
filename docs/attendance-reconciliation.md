@@ -43,3 +43,5 @@ Do not roll back to functions that count raw scans to infer current status, rest
 Cover lead/nonlead/volunteer/cross-organization access, revoked membership, existing-data migration, reason/time/reference validation, current clearance, stale scans/adjustments, same-request replay and payload mismatch, both settlement race orders, duplicate paper references, original-history preservation and current QR/issuance/export agreement.
 
 Browser coverage must include explicit review, successful paper entry, lost response and reload into scanner recovery, blocked storage, lead denial, corrected revision QR checkout and paper export. Rehearse on physical devices and with the organizer's actual paper process before a real event.
+
+Hosted release: PR #16 at d8a95a3, migration 20261203004930_attendance_reconciliation (repository filename 20261205000000_attendance_reconciliation.sql). Do not replay based on the different timestamp. See live-workspace.md for hosted race evidence and remaining acceptance.
