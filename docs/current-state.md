@@ -1,5 +1,7 @@
 # Current state
 
+Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
+
 Updated December 2, 2026. Application release: `1a4a92b2cb7821aae2c2060e452277c5ac08f37a` (PR #13). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application

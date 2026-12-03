@@ -1,5 +1,7 @@
 # Testing, debugging, and release runbook
 
+Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
+
 ## Local checks
 
 Use `bash scripts/development.sh setup` once per checkout, `check` for typecheck/unit/database tests, and `verify` for the full production-build/browser suite. Verification uses CI's synthetic Supabase configuration and clears `BASE_URL`, so configured-workspace tests run locally with mocked database traffic. See [development](development.md).

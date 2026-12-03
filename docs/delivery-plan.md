@@ -1,5 +1,7 @@
 # Schoolstub delivery plan
 
+Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
+
 December 2, 2026. Consolidated from the three project chats and updated after PR #14 release and local reconciliation verification.
 
 ## Current position
