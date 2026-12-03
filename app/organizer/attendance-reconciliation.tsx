@@ -7,11 +7,14 @@ type Adjustment={id:string;source:string;reference:string|null;reason:string;rec
 type Review={state:State;can_correct:boolean;adjustments:Adjustment[]};
 const labels:Record<string,string>={not_arrived:'Not arrived',inside:'Inside',departed:'Departed'};
 const localTime=(value:string|null)=>{if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19);};
+// Native datetime inputs may omit trailing :00 seconds. Compare displayed times numerically.
+const formTime=(value:string,original:string|null)=>!value?null:original&&Date.parse(value)===Date.parse(localTime(original))?original:new Date(value).toISOString();
 const display=(value:string|null)=>value?new Date(value).toLocaleString():'None';
 export default function AttendanceReconciliation({db,eventId,attendeeId,organizerId,onLockChange}:{db:SupabaseClient;eventId:string;attendeeId:string;organizerId:string;onLockChange:(locked:boolean)=>void}){
  const [review,setReview]=useState<Review|null>(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[key,setKey]=useState<string|null>(null);
  const [marker,setMarker]=useState<PendingAttendance|null>(null),[storageError,setStorageError]=useState(false),[source,setSource]=useState('correction');
  const [draft,setDraft]=useState<{p_in:string|null;p_out:string|null;p_source:string;p_reference:string|null;p_reason:string;p_expected_version:number}|null>(null);
+ const arrivalInput=useRef<HTMLInputElement>(null),departureInput=useRef<HTMLInputElement>(null);
  const working=useRef(false),alive=useRef(true),revision=useRef(0);
  const load=useCallback(async()=>{const seq=++revision.current;setReview(null);
   try{const k=await attendanceRecoveryKey(eventId,null,organizerId);const pending=readPendingAttendance(sessionStorage,k,eventId);if(!alive.current||seq!==revision.current)return;setKey(k);setMarker(pending);setStorageError(false);
@@ -26,8 +29,8 @@ export default function AttendanceReconciliation({db,eventId,attendeeId,organize
  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(marker?.action==='reconcile'||busy){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[marker,busy]);
  function prepare(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!review||marker||busy)return;const f=new FormData(e.currentTarget);
   const start=String(f.get('arrival')||''),end=String(f.get('departure')||'');
-  const p_in=start===localTime(review.state.checked_in_at)?review.state.checked_in_at:start?new Date(start).toISOString():null;
-  const p_out=end===localTime(review.state.checked_out_at)?review.state.checked_out_at:end?new Date(end).toISOString():null;
+  const p_in=formTime(start,review.state.checked_in_at);
+  const p_out=formTime(end,review.state.checked_out_at);
   if((p_out&&(!p_in||Date.parse(p_out)<Date.parse(p_in)))||(p_in&&Date.parse(p_in)>Date.now())||(p_out&&Date.parse(p_out)>Date.now())){setNotice('Use past times, with departure at or after arrival.');return;}
   setDraft({p_in,p_out,p_source:source,p_reference:source==='paper'?String(f.get('reference')).trim():null,p_reason:String(f.get('reason')).trim(),p_expected_version:review.state.version});setNotice('');
  }
@@ -62,8 +65,11 @@ export default function AttendanceReconciliation({db,eventId,attendeeId,organize
   :review?<><p>Current attendance: <strong>{labels[review.state.status]}</strong> · Revision {review.state.version}</p>{review.can_correct?<form key={review.state.version} onSubmit={prepare}>
    <label>Record type<select value={source} onChange={e=>setSource(e.target.value)}><option value="correction">Correct a mistaken record</option><option value="paper">Enter attendance from backup roster</option></select></label>
    <p>Times use this device’s timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave arrival blank only to correct a record to Not arrived; leave departure blank for Inside. Backup roster entry adds missing attendance recorded during an outage.</p>
-   <label>Actual arrival<input name="arrival" type="datetime-local" step="1" defaultValue={localTime(review.state.checked_in_at)} required={source==='paper'}/></label>
-   <label>Actual departure<input name="departure" type="datetime-local" step="1" defaultValue={localTime(review.state.checked_out_at)}/></label>
+   <label>Actual arrival<input ref={arrivalInput} name="arrival" type="datetime-local" step="1" defaultValue={localTime(review.state.checked_in_at)} required={source==='paper'}/></label>
+   <button type="button" className="text-button" onClick={()=>{if(arrivalInput.current)arrivalInput.current.value='';}}>Clear arrival time</button>
+   <label>Actual departure<input ref={departureInput} name="departure" type="datetime-local" step="1" defaultValue={localTime(review.state.checked_out_at)}/></label>
+   <button type="button" className="text-button" onClick={()=>{if(departureInput.current)departureInput.current.value='';}}>Clear departure time</button>
+   <p>Clearing a field only changes this form. Review and confirm the adjustment to save it.</p>
    {source==='paper'&&<label>Backup roster sheet / row reference<input name="reference" required maxLength={100} placeholder="Sheet 2, row 14"/></label>}
    <label>Reason or evidence reference<textarea name="reason" required maxLength={300} rows={3}/></label>
    <label><input type="checkbox" required/> I verified the attendee, times and source record. This repairs history or enters attendance from a backup roster; it does not grant re-entry.</label>

@@ -202,3 +202,5 @@ Rollback: prior deployment `dpl_2v1xP73aFB5j3YQYXgnjpAbp2u9C` is recorded for re
 ## Phone rehearsal progress — December 2, 2026
 
 Blake reported signing in on his phone and seeing the event list. The fictional reconciliation event showed 1 not arrived, 2 inside and 0 departed. Blake then reported successful backup-roster arrival entry for RECON-002. This is user-reported physical-phone evidence; the desktop browser remained signed out. Final totals, camera scanning, printing, corrections and closeout remain to be checked. Confusion between printed QR tickets and handwritten attendance prompted clearer backup-roster wording.
+
+Blake subsequently confirmed the fictional checkout of RECON-002, with 2 inside, 1 departed and 0 not arrived. The correction attempt then exposed difficulty clearing the departure using the phone's native datetime picker. Explicit field-clearing controls are the follow-up fix; the correction itself has not yet been confirmed on the physical phone.

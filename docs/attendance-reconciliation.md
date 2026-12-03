@@ -10,6 +10,8 @@ This workflow repairs history, not actual re-entry. The lead confirms identity, 
 
 Open Attendees, select an attendee, then Correct attendance / enter backup roster. Review current attendance and revision. Select Correct a mistaken record or Enter attendance from backup roster, enter actual arrival/departure in the displayed device timezone, and provide a reason. Paper entries require a unique event-wide reference such as Sheet 2 row 14. Preserve original times when adding a missing departure. Review before/after details and explicitly confirm.
 
+Use Clear departure time to remove a mistaken checkout on mobile, or Clear arrival time when repairing an arrival. These buttons only clear form fields; Review adjustment and Confirm adjustment are still required to save.
+
 Blank arrival and departure represent Not arrived; arrival only means Inside; both mean Departed. Departure must follow arrival and times cannot be in the future. Paper entry only adds missing facts; changing an existing time requires an explicit correction. Any new recorded arrival from Not arrived requires current admission clearance at the database.
 
 The original scans remain unchanged. Each adjustment records actor, source, reason/reference, recording time and complete before/after attendance with the expected revision. Current headcounts, QR lookup, ticket issuance, history status and exports use the same effective attendance projection. Revision increases for every scan or adjustment; it is no longer the number of arrival/departure states. Scanner direction remains explicit and checkout is final unless a lead repairs a mistaken record.
