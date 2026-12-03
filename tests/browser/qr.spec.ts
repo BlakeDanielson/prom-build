@@ -67,8 +67,13 @@ test('one camera session pauses for review/save and resumes without extra taps',
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
    camera.starts++;const canvas=document.createElement('canvas');canvas.width=480;canvas.height=480;
    const images=await Promise.all(frames.map(async svg=>{const img=new Image();img.src='data:image/svg+xml;base64,'+btoa(svg);await img.decode();return img;}));
-   camera.frame=async index=>{const ctx=canvas.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,480,480);if(index>=0)ctx.drawImage(images[index],0,0);};
-   await camera.frame(0);camera.stream=canvas.captureStream(10);return camera.stream;
+   // A real camera continuously delivers frames. A single canvas paint can be dropped
+   // while the mobile preview scrolls out of view during confirmation.
+   let selected=0;const paint=()=>{const ctx=canvas.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,480,480);if(selected>=0)ctx.drawImage(images[selected],0,0);};
+   camera.frame=async index=>{selected=index;paint();};
+   paint();camera.stream=canvas.captureStream(10);const pump=setInterval(paint,100);
+   const track=camera.stream.getVideoTracks()[0],stop=track.stop.bind(track);track.stop=()=>{clearInterval(pump);stop();};
+   return camera.stream;
   }});
  },{frames});
  const frame=async(index:number)=>page.evaluate(async index=>{await (window as unknown as {testCamera:{frame:(index:number)=>Promise<void>}}).testCamera.frame(index);},index);
