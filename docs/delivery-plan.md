@@ -8,7 +8,7 @@ Production includes organizer events/rosters, admission review, volunteer passes
 
 PR #14 is merged at bbd521a and deployed with approved wildcard routing. Two fictional schools passed actual public-host isolation checks. Nightlight’s public binding is retired. Fresh real password sign-in remains pending.
 
-Audited corrections and paper reconciliation are implemented on codex/attendance-reconciliation, pending hosted release. Local evidence: 27 unit/database and 60 browser tests, typecheck and build passed. Browser journeys use mocks; hosted database races and exact-deployment acceptance remain release gates. Physical devices, printing and realistic multi-device acceptance remain open.
+Audited corrections and paper reconciliation are deployed through PR #16 at d8a95a3. Local evidence: 27 unit/database and 60 browser tests, typecheck and build passed. Browser journeys use mocks; hosted database races passed and the exact production deployment is READY. Physical devices, printing and realistic multi-device acceptance remain open.
 
 The latest approved pilot range is 20–200, free of Schoolstub platform fees, with no organizer/date committed. April 2027 is tentative. The GTM chat approved optional integrated purchasing, Stripe first and Square planned; external sales remain supported. This supersedes external-payments-only as a future constraint. Neither integration is implemented. Parent texts, permissions and emergency contacts remain intended full-platform capabilities.
 
@@ -45,4 +45,4 @@ Blake has up to 20 hours/week. Pursue three discovery conversations and one qual
 
 Suggested windows: December/January for pending release, core rehearsal, corrections and discovery; February for selected pilot modules and operations; March for complete acceptance before an April event. These are planning targets, not commitments or effort estimates. Replan once the organizer and scope are known.
 
-Immediate next task: release audited corrections and paper reconciliation, then complete fresh production sign-in and a physical ticket/paper rehearsal. Continue with repeatable pilot operations before adding guardian contacts, consent and notifications.
+Immediate next task: complete fresh production sign-in and a physical ticket/paper rehearsal, including the deployed correction workflow. Continue with repeatable pilot operations before adding guardian contacts, consent and notifications.
