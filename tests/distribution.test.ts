@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 import {ticketLink,ticketEmail,parseTicketBatch} from '../lib/live/distribution';
+import {appLinkOrigin} from '../lib/live/links';
+test('Schoolstub production links preserve private fragments and local origins',()=>{
+ const credential='nightlight:v1:'+'a'.repeat(64);
+ for(const origin of ['https://prom-build.vercel.app','https://nightlighttickets.com','https://app.schoolstub.com']){
+  const link=new URL(ticketLink(origin,credential));
+  assert.equal(link.origin,'https://app.schoolstub.com');
+  assert.equal(link.search,'');
+  assert.equal(new URLSearchParams(link.hash.slice(1)).get('code'),credential);
+  assert.equal(appLinkOrigin(origin),'https://app.schoolstub.com');
+ }
+ assert.equal(appLinkOrigin('http://localhost:3200'),'http://localhost:3200');
+ assert.equal(appLinkOrigin('https://example-preview.vercel.app'),'https://example-preview.vercel.app');
+ assert.equal(appLinkOrigin('https://app.schoolstub.com.example.test'),'https://app.schoolstub.com.example.test');
+});
 const user='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002',org='10000000-0000-0000-0000-000000000001',org2='10000000-0000-0000-0000-000000000002',event='20000000-0000-0000-0000-000000000001',foreign='20000000-0000-0000-0000-000000000002';
 const ids=Array.from({length:4},(_,i)=>`30000000-0000-0000-0000-00000000000${i+1}`);
 test('distribution preserves active tickets, isolates mobile data and reserves bounded idempotent email',async()=>{

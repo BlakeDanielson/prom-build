@@ -60,3 +60,9 @@ Printable missing-ticket batches, private mobile pages and copyable links are de
 Local verification: Node 22 typecheck and production build, 22 unit/database tests and 44 desktop/mobile browser journeys passed (66 total). Browser coverage includes decoded batch QR pixels, print-only card visibility, unsaved-ticket navigation protection, mobile download/revocation and stable email retry requests/history. Desktop batch and mobile-ticket screenshots inspected. Provider requests were mocked; no hosted migration, real email, physical phone or printer verification was performed.
 
 PR #11 is merged and deployed. Exact-commit CI and all 44 production-bundle browser journeys passed; the latter use synthetic API mocks. Separate hosted SQL and existing-session UI checks passed for batch generation/preservation, mobile privacy/access and revocation. Email remains unconfigured. See the [distribution release evidence](live-workspace.md#ticket-distribution-release--december-2-2026).
+
+## Schoolstub migration — in progress December 2, 2026
+
+The platform now has Schoolstub branding, mark, metadata and download names on the working branch. New production ticket and volunteer links target `https://app.schoolstub.com`; local and preview origins remain local. Existing tickets, private database identifiers, browser recovery markers and email idempotency keys retain their original formats. No schema migration is required.
+
+Local verification passed: Node 22 typecheck, production build, 23 unit/database tests and all 44 desktop/mobile browser journeys (67 total). These changes are not yet merged or deployed. The public marketing apex belongs to the separate Schoolstub site. Resend sender replacement is configured; deployment and final hosted email verification are in progress; the older release sections above describe evidence at those release times.

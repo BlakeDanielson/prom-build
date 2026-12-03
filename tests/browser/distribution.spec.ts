@@ -26,7 +26,7 @@ test('mobile link displays one ticket, downloads QR and removes revoked card on 
  await page.route('**/rest/v1/rpc/mobile_ticket',r=>{expect(r.request().postDataJSON().p_credential).toBe(credential);return r.fulfill(revoked?{status:400,json:{code:'22023',message:'Unavailable'}}:{json:{name:'Fictional Guest',external_id:'PHONE-001',event_name:'Phone rehearsal',event_date:'2027-04-30',venue:'Test hall'}});});
  const response=await page.goto('/ticket#'+new URLSearchParams({code:credential}));expect(response?.headers()['referrer-policy']).toBe('no-referrer');
  await expect(page.getByRole('heading',{name:'Phone rehearsal'})).toBeVisible();await expect(page.locator('canvas')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
- const download=page.waitForEvent('download');await page.getByRole('button',{name:'Save QR image',exact:true}).click();expect((await download).suggestedFilename()).toBe('nightlight-private-ticket.png');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Save QR image',exact:true}).click();expect((await download).suggestedFilename()).toBe('schoolstub-private-ticket.png');
  await page.screenshot({path:test.info().outputPath('mobile-ticket.png'),fullPage:true});
  revoked=true;await page.getByRole('button',{name:'Refresh ticket',exact:true}).click();await expect(page.locator('canvas')).toHaveCount(0);await expect(page.getByText(/may have been replaced or revoked/)).toBeVisible();
  await page.goto('/ticket');await expect(page.getByText(/Open the full private link/)).toBeVisible();

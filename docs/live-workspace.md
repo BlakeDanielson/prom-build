@@ -145,3 +145,11 @@ Evidence:
 - Security advisors reported only the previously recorded cancellation-table informational finding and leaked-password-protection warning.
 
 No real recipient email, physical phone camera, printer, fresh sign-in or venue rehearsal was tested in this release. No domain was purchased or Resend account configured as part of these verification results. Preserve ticket/audit rows on rollback; the prior UI does not offer mobile distribution. Email can remain disabled independently of print/link delivery.
+
+## Schoolstub platform and sender migration — December 2, 2026
+
+Public marketing is hosted separately at `schoolstub.com`; this application uses `app.schoolstub.com`. The working branch updates platform branding, download names and canonical ticket/volunteer links. Existing production aliases remain operational to avoid interrupting origin-bound sessions and pending attendance recovery. No schema change is needed.
+
+Resend verified `schoolstub.com`; a sending-only domain-restricted key is stored in Vercel Production as a sensitive secret, alongside the existing server-only Supabase service-role key. Sender: `Schoolstub <tickets@schoolstub.com>`. Email link origin: `https://app.schoolstub.com`. The old Nightlight sender domain and key were removed with approval; its registered backup web domain remains. Receiving and click tracking are not enabled. The shared Resend Free account allowance includes other applications.
+
+Before this replacement, production deployment `dpl_721H6ATxrb1vNPYAGJbjX7TaWJLx` at `c91a117` accepted one fictional test email through the old Nightlight sender after a credential correction and same-request retry. This proves provider acceptance, not inbox delivery. Final Schoolstub deployment and hosted sender/link verification remain pending.

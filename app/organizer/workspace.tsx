@@ -4,8 +4,9 @@ import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
 import { validateEvent } from '@/lib/live/validation';
 import { parseRosterCsv, previewRosterImport, type RosterEntry } from '@/lib/live/roster-import';
+import SchoolstubMark from '../schoolstub-mark';
 import EventOverview from './event-overview';
-import {ArrowLeft,ScanLine,LayoutDashboard,Users,Activity,Settings,Moon} from 'lucide-react';
+import {ArrowLeft,ScanLine,LayoutDashboard,Users,Activity,Settings} from 'lucide-react';
 import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
@@ -162,7 +163,7 @@ export default function Workspace() {
 
   const scanner=view==='scanner'&&!!active;
   return <main className={`organizer-space ${scanner?'scanner-workspace':''}`}>
-    <header className="organizer-space-header"><span className="live-brand"><Moon aria-hidden="true"/> Nightlight</span><span>{scanner?'Door scanner':'Organizer workspace'}</span><button className="secondary-button" disabled={busy||doorLocked} onClick={()=>setAccount(!account)}>Account</button></header>
+    <header className="organizer-space-header"><span className="live-brand"><SchoolstubMark/> Schoolstub</span><span>{scanner?'Door scanner':'Organizer workspace'}</span><button className="secondary-button" disabled={busy||doorLocked} onClick={()=>setAccount(!account)}>Account</button></header>
     {account&&<section className="organizer-space-card account-panel"><h2>Account</h2><p>{user?.email}</p>{user?<><details><summary>Set or change your password</summary><form onSubmit={savePassword}><label>New password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} required /></label><label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label><button disabled={busy}>Save password</button></form></details><button disabled={busy||doorLocked} onClick={signOut}>Sign out</button></>:<p>Sign in below to manage your account.</p>}<button className="secondary-button" onClick={()=>setAccount(false)}>Close account</button></section>}
     <p className="organizer-space-banner">Early access · Use fictional attendees until your pilot is approved. Agreements and parent notifications are not enabled.</p>
     {notice&&<p role="status" className="organizer-space-notice">{notice}</p>}
