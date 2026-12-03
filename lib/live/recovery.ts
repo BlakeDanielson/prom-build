@@ -2,7 +2,7 @@ export type PendingAttendance = {
   version: 1;
   eventId: string;
   attendeeId: string;
-  action: 'check_in' | 'check_out';
+  action: 'check_in' | 'check_out' | 'reconcile';
   requestId: string;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,7 +10,7 @@ export function parsePendingAttendance(raw: string, eventId: string): PendingAtt
   const value = JSON.parse(raw);
   if (!value || value.version !== 1 || value.eventId !== eventId || !uuid.test(value.eventId) ||
       !uuid.test(value.attendeeId) || !uuid.test(value.requestId) ||
-      !['check_in','check_out'].includes(value.action) ||
+      !['check_in','check_out','reconcile'].includes(value.action) ||
       Object.keys(value).some(key => !['version','eventId','attendeeId','action','requestId'].includes(key))) {
     throw new Error('Unrecognized recovery record');
   }

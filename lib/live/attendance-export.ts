@@ -1,6 +1,6 @@
 import {admissionLabel,type AdmissionStatus} from './admission';
 type AttendanceStatus = 'not_arrived' | 'inside' | 'departed';
-export type ExportAttendee = {attendee_id:string;external_id:string;name:string;admission_status:AdmissionStatus;status:AttendanceStatus;checked_in_at:string|null;checked_in_by:string|null;checked_out_at:string|null;checked_out_by:string|null};
+export type ExportAttendee = {attendee_id:string;external_id:string;name:string;admission_status:AdmissionStatus;status:AttendanceStatus;checked_in_at:string|null;checked_in_by:string|null;checked_out_at:string|null;checked_out_by:string|null;adjustment_count?:number;last_adjusted_at?:string|null};
 export type AttendanceExport = {event:{id:string;name:string;event_date:string;venue:string};exported_at:string;attendees:ExportAttendee[]};
 const statusLabels = {not_arrived:'Not arrived',inside:'Inside',departed:'Departed'};
 function csvCell(value: string | null): string {
@@ -21,7 +21,14 @@ export function parseAttendanceExport(value: unknown, eventId: string): Attendan
  return data;
 }
 export function attendanceCsv(data: AttendanceExport): string {
- const headers=['Event','Event date','Venue','Exported at (UTC)','Attendee ID','Roster ID','Name','Attendance','Admission readiness','Checked in at (UTC)','Check-in operator','Checked out at (UTC)','Checkout operator'];
- const rows=data.attendees.map(p=>[data.event.name,data.event.event_date,data.event.venue,new Date(data.exported_at).toISOString(),p.attendee_id,p.external_id,p.name,statusLabels[p.status],admissionLabel[p.admission_status],p.checked_in_at?new Date(p.checked_in_at).toISOString():null,p.checked_in_by,p.checked_out_at?new Date(p.checked_out_at).toISOString():null,p.checked_out_by]);
+ const headers=['Event','Event date','Venue','Exported at (UTC)','Attendee ID','Roster ID','Name','Attendance','Admission readiness','Checked in at (UTC)','Check-in operator','Checked out at (UTC)','Checkout operator','Adjustment count','Last adjusted at (UTC)'];
+ const rows=data.attendees.map(p=>[data.event.name,data.event.event_date,data.event.venue,new Date(data.exported_at).toISOString(),p.attendee_id,p.external_id,p.name,statusLabels[p.status],admissionLabel[p.admission_status],p.checked_in_at?new Date(p.checked_in_at).toISOString():null,p.checked_in_by,p.checked_out_at?new Date(p.checked_out_at).toISOString():null,p.checked_out_by,String(p.adjustment_count??0),p.last_adjusted_at?new Date(p.last_adjusted_at).toISOString():null]);
+ return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+
+
+export function paperRosterCsv(data:AttendanceExport):string {
+ const headers=['Event','Event date','Roster ID','Name','Readiness at export','Attendance at export','Paper record reference','Actual arrival','Actual departure','Timezone / UTC offset','Volunteer initials','Reconciled by'];
+ const rows=data.attendees.map((p,i)=>[data.event.name,data.event.event_date,p.external_id,p.name,admissionLabel[p.admission_status],statusLabels[p.status],data.exported_at+' / row '+(i+1),'','','','','']);
  return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }

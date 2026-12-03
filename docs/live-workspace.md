@@ -165,3 +165,18 @@ All 44 desktop/mobile Chromium journeys passed against app.schoolstub.com with s
 Rollback reference: `dpl_5VyRMAUaFo1J3RhKMaCt4GAMA5Fm` at `e04c8c05a337eeadf88d885525a11d4ecf3789b1` already uses the working Schoolstub sender. Earlier deployments captured a retired Nightlight key; do not restore them as an email rollback. Preserve active credentials, receipts and attendance recovery markers.
 
 Fresh password sign-in on the app host, physical phone/scanner, printing, venue connectivity and a realistic 200-attendee/multi-device rehearsal remain pending. Resend delivery means the recipient mail server accepted the message, not verified inbox placement or reading. Guardian agreements, parent texts, payments, audited attendance corrections and retention remain separate work.
+
+
+## Branded school pages release — December 2, 2026
+
+PR #14 merged as bbd521ab988f944e8ef8aadfdc050e89866a3e00 after final-head b87d21d passed both GitHub runs and both Vercel builds. Exact merged CI run 47004353720 also passed. Production dpl_2v1xP73aFB5j3YQYXgnjpAbp2u9C is READY and serves app.schoolstub.com. Previous deployment: dpl_5DaKkugL1vfRmMpu2x7CafZJ9jQ4 at db08b44.
+
+Hosted migration 20261203003024_public_sites corresponds to repository 20261204000000_public_sites.sql; do not replay it because timestamps differ. Hosted transactional assertions passed for publication, drafts, aliases, cross-organization write/context denial and anonymous direct-table denial. Fixtures were rolled back. Two separately provisioned fictional public rehearsal sites remain for repeatable UI verification; no real school affiliation is claimed.
+
+The user explicitly approved wildcard routing after automatic review requested specific approval. *.schoolstub.com is verified on prom-build. The temporary exact preview-host override was removed after preview acceptance. HTTPS real-server responses for both rehearsal schools returned the correct isolated content and no-store headers; unknown hosts, school-host organizer routes and direct internal app routes returned 404. Marketing apex remained 200. The staff link opened the central app sign-in page with school/event context.
+
+Local verification: 25 unit/database and 54 browser tests, typecheck and build passed. Production-bundle browser suite: 50 passed, four local-only cases skipped. These browser suites use synthetic API mocks. Actual hosted SQL and public HTTP checks are separate evidence. Fresh real password login, physical phones/printer and venue rehearsal remain pending; no email was sent in this release.
+
+Nightlight website binding was disconnected at Blake's request; the backup registration remains. Existing credential formats and audit/recovery keys are preserved. The organizer's display name is now Schoolstub. Security advisors show intentional RLS/no-policy informational findings for RPC-only cancellation/path tables plus the previously recorded leaked-password warning.
+
+Rollback: disable public sites/domains or wildcard routing and restore a compatible UI. Preserve identity/path ownership, attendance, cancellation and admission controls. Never replay older migrations or delete audit records as rollback.

@@ -14,20 +14,22 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 |---|---|---|
 | Identify organizer, date, venue, expected attendance, event lead and authority to run the pilot | Blake | Open. Confirm admission/departure rules, existing payment/agreement process, device availability and venue connectivity. |
 | Organizer-recorded admission readiness | Engineering | Deployed and hosted-verified December 2. Defaults to Needs review; organizer-only status/reason history; database blocks uncleared QR and roster check-in; checkout unaffected. See migration rollout below. |
-| Ticket distribution and replacement | Engineering + organizer | Printable batches/mobile links deployed and hosted-verified December 2; email adapter deployed but disabled pending configuration. Configure a verified sender and server credentials, then rehearse print/phone use, recipient accuracy, retries and revocation. Email uses individual confirmed recipients; automated bulk sending remains out of scope. |
-| Attendance correction and recovery | Engineering | Same-tab reload recovery deployed; hosted saved/cancelled settlement checks passed. Event-lead-only audited corrections remain open; preserve original history and operation identity. No silent re-entry or deletion of original events. |
-| Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV deployed; real five-row download verified. Paper fallback and reconciliation remain open; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
+| Ticket distribution and replacement | Engineering + organizer | Printable batches/mobile links deployed and hosted-verified December 2; Schoolstub email configured with a fictional ticket reported delivered. Rehearse print/phone use, recipient accuracy, retries and revocation. Email uses individual confirmed recipients; automated bulk sending remains out of scope. |
+| Attendance correction and recovery | Engineering | Same-tab reload recovery deployed; hosted saved/cancelled settlement checks passed. Event-lead-only audited corrections are implemented, pending release and hosted acceptance; preserve original history and operation identity. No silent re-entry or deletion of original events. |
+| Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV deployed; real five-row download verified. Paper roster and reconciliation are implemented, pending release and organizer rehearsal; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
 | Parent messaging, if in pilot scope | Engineering + organizer | Open. Verify contacts and consent, define message wording, atomically queue notices with attendance, handle retries/duplicates/delivery failures and opt-outs. Never imply a departure scan proves arrival at home. |
 | Data handling and environment readiness | Blake + engineering | Open. Agree minimal fields, access, retention/deletion, support responsibilities and needed school/venue approval. Verify hosted Auth/RLS, monitoring and recovery; use synthetic records until authorized. |
 | Device and venue rehearsal | Blake + volunteers | Open. Physical iPhone/Android, four intended operator devices, 200 synthetic attendees or actual planned smaller load, printed/displayed tickets, poor light and network loss. |
 | Launch decision | Blake + organizer | Open. All in-scope blockers resolved; signed-off rehearsal results, named support contacts, rollback/fallback and device/pass plan. |
 | Post-event review | Blake + organizer | After event. Reconcile attendance and exceptions, review costs/support time, collect feedback, execute agreed retention/deletion. |
 
+See [the consolidated delivery plan](delivery-plan.md) for the latest cross-chat scope, priorities and testing gates. Optional integrated sales are approved as future scope; external sales remain the initial fallback.
+
 ## Next implementation sequence
 
 1. Admission readiness and recovery/export are deployed and hosted-verified. Repeat the flow on intended physical devices.
-2. Configure and verify email delivery; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
-3. Implement audited correction and paper reconciliation before relying on Nightlight at a real door.
+2. Rehearse configured email delivery and physical printing; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
+3. Implement audited correction and paper reconciliation before relying on Schoolstub at a real door.
 4. Implement parent contact/consent and reliable messaging if promised for the pilot.
 5. Run the complete venue/device rehearsal, then make a go/no-go decision.
 

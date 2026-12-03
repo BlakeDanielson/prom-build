@@ -19,7 +19,7 @@ test('organizer exports a decodable PNG and prints only the ticket',async({page}
   else if(path.endsWith('/tickets'))await route.fulfill({json:issued?[{attendee_id:person}]:[]});
   else if(path.endsWith('/rpc/revoke_ticket')){issued=false;await route.fulfill({json:null});}
   else if(path.endsWith('/rpc/issue_ticket')){issued=true;await route.fulfill({json:{id:'ticket',credential}});}
-  else if(path.endsWith('/rpc/door_snapshot'))await route.fulfill({json:{event:{name:'Export rehearsal'},operator:'Organizer',as_of:new Date().toISOString(),attendees:[]}});
+  else if(path.endsWith('/rpc/door_snapshot'))await route.fulfill({json:{event:{name:'Export rehearsal'},operator:'Organizer',as_of:new Date().toISOString(),attendees:[{id:person,status:'not_arrived',version:0}]}});
   else await route.fulfill({json:[]});
  });
  await page.goto('/organizer');await page.getByRole('button',{name:/Export rehearsal/}).click();
