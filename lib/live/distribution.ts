@@ -41,7 +41,8 @@ export function parseTicketBatch(
     )
       throw new Error('Invalid ticket');
   for (const row of data.skipped)
-    if (!['active_ticket', 'departed'].includes(row.reason)) throw new Error('Invalid skip');
+    if (!['active_ticket', 'departed', 'withdrawn'].includes(row.reason))
+      throw new Error('Invalid skip');
   if (seen.size !== ids.length) throw new Error('Incomplete batch');
   return data;
 }

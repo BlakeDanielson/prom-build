@@ -42,3 +42,17 @@ test('preview skips repeats without modifying names, blocks conflicts and respec
   );
   assert.deepEqual(previewRosterImport(existing, existing, 1), { additions: [], skipped: 1 });
 });
+test('withdrawn attendees free their place but keep their roster ID', () => {
+  const existing = [
+    { external_id: '001', name: 'Jane', withdrawn_at: '2027-04-01T00:00:00Z' },
+    { external_id: '002', name: 'Sam', withdrawn_at: null },
+  ];
+  assert.deepEqual(previewRosterImport([{ external_id: '003', name: 'Ana' }], existing, 2), {
+    additions: [{ external_id: '003', name: 'Ana' }],
+    skipped: 0,
+  });
+  assert.throws(
+    () => previewRosterImport([{ external_id: '001', name: 'Jane' }], existing, 5),
+    /withdrawn. Restore them/,
+  );
+});

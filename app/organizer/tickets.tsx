@@ -73,7 +73,9 @@ export default function Tickets({
       });
       if (error)
         setNotice(
-          'Ticket not confirmed. Departed attendees cannot receive a new ticket. Refresh status before retrying.',
+          error.code === 'P0003'
+            ? 'This attendee was withdrawn. Restore them before issuing a ticket.'
+            : 'Ticket not confirmed. Departed attendees cannot receive a new ticket. Refresh status before retrying.',
         );
       else {
         setIssued({ person, credential: data.credential });

@@ -321,7 +321,7 @@ export default function DoorPanel({
       if (!alive.current) return;
       if (error) {
         problem('door.save', problemCode(error), attempt.request);
-        if (['42501', '40001', '22023', '23505', 'P0001', 'P0002'].includes(error.code)) {
+        if (['42501', '40001', '22023', '23505', 'P0001', 'P0002', 'P0003'].includes(error.code)) {
           // A rejected retry (for example a now-revoked ticket) cannot disprove the earlier commit.
           if (pending && error.code !== 'P0002') {
             setRecovered({
@@ -341,13 +341,15 @@ export default function DoorPanel({
             setNotice(
               error.code === 'P0002'
                 ? 'This interrupted request was cancelled. Refresh and confirm a new action.'
-                : error.code === 'P0001'
-                  ? 'Admission is not cleared. Ask the organizer to review this attendee.'
-                  : error.code === '40001'
-                    ? 'Another device changed this attendee. Review the refreshed status.'
-                    : error.code === '42501'
-                      ? 'Access unavailable. Ask your organizer to check your pass.'
-                      : 'This action is not allowed. Review the refreshed status.',
+                : error.code === 'P0003'
+                  ? 'This attendee was withdrawn by the organizer and cannot be checked in.'
+                  : error.code === 'P0001'
+                    ? 'Admission is not cleared. Ask the organizer to review this attendee.'
+                    : error.code === '40001'
+                      ? 'Another device changed this attendee. Review the refreshed status.'
+                      : error.code === '42501'
+                        ? 'Access unavailable. Ask your organizer to check your pass.'
+                        : 'This action is not allowed. Review the refreshed status.',
             );
           }
         } else {

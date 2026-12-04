@@ -187,11 +187,13 @@ export default function AttendanceReconciliation({
         setNotice(
           error?.code === '40001'
             ? 'Another operator changed attendance. Resolve this request, then review the latest state.'
-            : error?.code === 'P0001'
-              ? 'Admission is not cleared. Resolve this request before updating readiness.'
-              : error?.code === '23505'
-                ? 'This backup roster reference was already used. Resolve this request and inspect history.'
-                : 'Save not confirmed. Resolve this request before another change.',
+            : error?.code === 'P0003'
+              ? 'This attendee was withdrawn. Resolve this request, then restore them before recording attendance.'
+              : error?.code === 'P0001'
+                ? 'Admission is not cleared. Resolve this request before updating readiness.'
+                : error?.code === '23505'
+                  ? 'This backup roster reference was already used. Resolve this request and inspect history.'
+                  : 'Save not confirmed. Resolve this request before another change.',
         );
         return;
       }

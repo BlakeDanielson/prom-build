@@ -120,6 +120,16 @@ Not deployed; on branch `claude/jolly-cannon-xu2erm`. Migration `20261206000000_
 
 Rollout: apply the migration before or with the UI. Without it, the card shows "Edit history unavailable" and editing stays disabled; nothing else is affected. The migration only adds objects, so it does not need a scanner pause.
 
-Not included: withdrawing or deleting attendees, editing event details, and matching re-imports against previous roster IDs.
+Not included: deleting attendees, editing event details, and matching re-imports against previous roster IDs. Withdrawal is covered below.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 34 unit/database tests (including the new embedded-PostgreSQL edit test for authorization, replay, conflicts, duplicates, validation, append-only history and linked tickets/attendance) and all 74 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Attendee withdrawal — December 4, 2026
+
+Not deployed; on branch `claude/jolly-cannon-xu2erm`. Migration `20261207000000_attendee_withdrawal.sql` adds `attendees.withdrawn_at`, the append-only `attendee_withdrawals` history and `set_attendee_withdrawn`. The attendee page has a Withdraw card: confirm with an optional note, and the person's active ticket is revoked, they leave the door list and their place is freed. "Restore attendee" brings them back if there is room; their old ticket stays revoked and a new one must be issued. People who have checked in (inside or departed) cannot be withdrawn. The roster shows "N of capacity places used · M withdrawn" and lists withdrawn people in a collapsed Withdrawn section. Ticket batches skip them, the overview and closeout export leave them out, and the door, ticket and correction screens explain a refusal in plain words. Adding or importing a withdrawn person's roster ID is refused with advice to restore them. See [decisions](decisions.md).
+
+Rollout: apply the migration before deploying the UI. The new workspace reads `withdrawn_at`, so against an unmigrated database the roster fails to load. The old UI keeps working against the migrated database. The migration replaces `door_snapshot`, `issue_ticket_batch`, `export_attendance` and the capacity trigger in place and adds insert triggers; no scanner pause is needed.
+
+Not included: deleting attendees, notifying the family, refunds, and withdrawing someone with attendance (use an attendance correction first if a check-in was a mistake).
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 36 unit/database tests (including the new embedded-PostgreSQL withdrawal test for checked-in refusal, replay, ticket revocation, door list, check-in/ticket/adjustment refusal, batch skip, export, capacity release and restore, roster-ID reuse, append-only history and organization isolation) and all 76 desktop/mobile Chromium journeys passed. The reconciliation upgrade test now applies later migrations after the reconciliation one, in order. Browser responses are synthetic. No hosted migration or physical-device test was performed.

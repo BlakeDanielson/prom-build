@@ -25,7 +25,9 @@ async function setup(upgrade = false) {
     files = readdirSync(dir)
       .filter((f) => f.endsWith('.sql'))
       .sort();
-  for (const f of files.filter((f) => !upgrade || !f.includes('reconciliation')))
+  // An upgrade starts from the schema as it was before reconciliation, then applies the rest in order.
+  const reconciliation = files.find((f) => f.includes('reconciliation'))!;
+  for (const f of files.filter((f) => !upgrade || f < reconciliation))
     await db.exec(readFileSync(new URL(f, dir), 'utf8'));
   await db.exec(
     `insert into organizations values('${o}','Fictional');insert into memberships values('${o}','${u}','organizer',true),('${o}','${v}','organizer',true);insert into events(id,organization_id,name,venue,event_date,capacity) values('${e}','${o}','Fictional rehearsal','Hall','2026-01-01',20);insert into attendees(id,event_id,external_id,name) values('${a}','${e}','A','Fictional A'),('${b}','${e}','B','Fictional B'),('${c}','${e}','C','Fictional C');`,
@@ -208,15 +210,8 @@ test('migration backfills existing scans without changing original timestamps or
     await rpc('record_attendance', [e, a, 'check_in', 0, crypto.randomUUID(), null]);
     const before = await rpc('door_snapshot', [e, null]);
     await db.exec('reset role');
-    await db.exec(
-      readFileSync(
-        new URL(
-          files.find((f) => f.includes('reconciliation'))!,
-          dir,
-        ),
-        'utf8',
-      ),
-    );
+    for (const f of files.filter((f) => f >= files.find((f) => f.includes('reconciliation'))!))
+      await db.exec(readFileSync(new URL(f, dir), 'utf8'));
     await as();
     const after = await rpc('door_snapshot', [e, null]);
     assert.deepEqual(after.attendees, before.attendees);

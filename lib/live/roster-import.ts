@@ -73,23 +73,30 @@ export function parseRosterCsv(source: string): RosterEntry[] {
 
 export function previewRosterImport(
   entries: RosterEntry[],
-  existing: RosterEntry[],
+  existing: (RosterEntry & { withdrawn_at?: string | null })[],
   capacity: number,
 ) {
-  const saved = new Map(existing.map((person) => [person.external_id, person.name]));
+  const saved = new Map(existing.map((person) => [person.external_id, person]));
   const additions: RosterEntry[] = [];
   let skipped = 0;
   for (const entry of entries) {
-    if (!saved.has(entry.external_id)) additions.push(entry);
-    else if (saved.get(entry.external_id) === entry.name) skipped++;
+    const match = saved.get(entry.external_id);
+    if (!match) additions.push(entry);
+    else if (match.withdrawn_at)
+      throw new Error(
+        `Roster ID "${entry.external_id}" belongs to ${match.name}, who was withdrawn. Restore them from their attendee page, or remove this row from the CSV.`,
+      );
+    else if (match.name === entry.name) skipped++;
     else
       throw new Error(
         `Roster ID "${entry.external_id}" already belongs to a different name. Correct the CSV before importing.`,
       );
   }
-  if (existing.length + additions.length > capacity)
+  // Withdrawn attendees keep their roster ID but no longer use a place.
+  const used = existing.filter((person) => !person.withdrawn_at).length;
+  if (used + additions.length > capacity)
     throw new Error(
-      `This import exceeds the event limit of ${capacity}. There are ${Math.max(0, capacity - existing.length)} spaces remaining.`,
+      `This import exceeds the event limit of ${capacity}. There are ${Math.max(0, capacity - used)} spaces remaining.`,
     );
   return { additions, skipped };
 }

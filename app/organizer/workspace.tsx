@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
 import { validateEvent } from '@/lib/live/validation';
@@ -14,6 +14,7 @@ import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
 import AdmissionReview from './admission-review';
 import AttendeeDetails from './attendee-details';
+import AttendeeWithdrawal from './attendee-withdrawal';
 import AttendanceReconciliation from './attendance-reconciliation';
 import AttendanceHistory from './attendance-history';
 import AttendanceExport from './attendance-export';
@@ -29,7 +30,7 @@ type Event = {
   event_date: string;
   capacity: number;
 };
-type Person = { id: string; external_id: string; name: string };
+type Person = { id: string; external_id: string; name: string; withdrawn_at: string | null };
 export default function Workspace() {
   const [db] = useState(workspaceClient);
   const [user, setUser] = useState<User | null>(null);
@@ -57,13 +58,42 @@ export default function Workspace() {
     [add, setAdd] = useState(false),
     [importing, setImporting] = useState(false);
   const [sharedLocked, setDoorLocked] = useState(false),
-    [detailsLocked, setDetailsLocked] = useState(false);
-  const doorLocked = sharedLocked || detailsLocked;
+    [detailsLocked, setDetailsLocked] = useState(false),
+    [withdrawalLocked, setWithdrawalLocked] = useState(false);
+  const doorLocked = sharedLocked || detailsLocked || withdrawalLocked;
   // A corrected name or roster ID must show in the heading, the roster list and every child view.
-  const updatePerson = useCallback((next: Person) => {
-    setPerson((current) => (current?.id === next.id ? next : current));
-    setRoster((list) => list.map((entry) => (entry.id === next.id ? next : entry)));
+  const updatePerson = useCallback((next: Pick<Person, 'id'> & Partial<Person>) => {
+    setPerson((current) => (current?.id === next.id ? { ...current, ...next } : current));
+    setRoster((list) =>
+      list.map((entry) => (entry.id === next.id ? { ...entry, ...next } : entry)),
+    );
   }, []);
+  // Withdrawn attendees keep their row and roster ID but no longer use a place or get tickets.
+  const activeRoster = useMemo(() => roster.filter((entry) => !entry.withdrawn_at), [roster]);
+  const withdrawnRoster = useMemo(() => roster.filter((entry) => entry.withdrawn_at), [roster]);
+  const matches = (p: Person) =>
+    `${p.name} ${p.external_id}`.toLowerCase().includes(query.toLowerCase().trim());
+  const row = (p: Person) => (
+    <li key={p.id} className="attendee-row">
+      <div>
+        <strong>{p.name}</strong>
+        <span>
+          {p.external_id}
+          {p.withdrawn_at && ' · Withdrawn'}
+        </span>
+      </div>
+      <button
+        className="secondary-button"
+        disabled={doorLocked}
+        onClick={() => {
+          setPerson(p);
+          window.scrollTo(0, 0);
+        }}
+      >
+        View {p.name}
+      </button>
+    </li>
+  );
   function navigate(next: typeof view) {
     if (doorLocked) return;
     setAccount(false);
@@ -181,7 +211,7 @@ export default function Workspace() {
     if (!db || !active) return;
     let alive = true;
     db.from('attendees')
-      .select('id,external_id,name')
+      .select('id,external_id,name,withdrawn_at')
       .eq('event_id', active.id)
       .order('name')
       .then(({ data, error }) => {
@@ -305,13 +335,17 @@ export default function Workspace() {
       const { data, error } = await db
         .from('attendees')
         .insert({ event_id: active.id, name, external_id })
-        .select('id,name,external_id')
+        .select('id,name,external_id,withdrawn_at')
         .single();
       if (error) {
         setNotice(
           error.code === '23505'
-            ? 'That roster ID is already saved for this event.'
-            : 'Attendee was not saved. Check capacity, access and connection.',
+            ? withdrawnRoster.some((entry) => entry.external_id === external_id)
+              ? 'That roster ID belongs to a withdrawn attendee. Open them under Withdrawn and restore them instead.'
+              : 'That roster ID is already saved for this event.'
+            : error.code === '23514'
+              ? `The event is full (${active.capacity} places). Withdraw someone or raise the limit first.`
+              : 'Attendee was not saved. Check capacity, access and connection.',
         );
         return;
       }
@@ -344,7 +378,7 @@ export default function Workspace() {
       // Recheck the current roster; the database also locks capacity and rejects collisions atomically.
       const current = await db
         .from('attendees')
-        .select('id,name,external_id')
+        .select('id,name,external_id,withdrawn_at')
         .eq('event_id', active.id)
         .order('name');
       if (current.error) throw new Error('Could not refresh the roster. Nothing was imported.');
@@ -358,7 +392,7 @@ export default function Workspace() {
       const result = await db
         .from('attendees')
         .insert(plan.additions.map((person) => ({ ...person, event_id: active.id })))
-        .select('id,name,external_id');
+        .select('id,name,external_id,withdrawn_at');
       if (result.error)
         throw new Error(
           'Import was not confirmed. Refresh and preview again to check capacity, duplicate IDs and access.',
@@ -663,7 +697,7 @@ export default function Workspace() {
                     key={active.id}
                     db={db}
                     eventId={active.id}
-                    roster={roster}
+                    roster={activeRoster}
                     capacity={active.capacity}
                     onAttendees={() => navigate('attendees')}
                     onTeam={() => navigate('team')}
@@ -696,15 +730,22 @@ export default function Workspace() {
                       />
                       <div className="live-grid attendee-grid">
                         <section className="organizer-space-card">
-                          <Tickets
-                            key={person.id}
-                            db={db}
-                            eventId={active.id}
-                            eventName={active.name}
-                            roster={roster}
-                            attendeeId={person.id}
-                            onLockChange={setDoorLocked}
-                          />
+                          {person.withdrawn_at ? (
+                            <p>
+                              Withdrawn attendees have no ticket. Restore {person.name} below to
+                              issue a new one.
+                            </p>
+                          ) : (
+                            <Tickets
+                              key={person.id}
+                              db={db}
+                              eventId={active.id}
+                              eventName={active.name}
+                              roster={roster}
+                              attendeeId={person.id}
+                              onLockChange={setDoorLocked}
+                            />
+                          )}
                         </section>
                         <section className="organizer-space-card">
                           <AttendanceHistory
@@ -715,7 +756,10 @@ export default function Workspace() {
                             attendeeId={person.id}
                             expanded
                           />
-                          <button disabled={doorLocked} onClick={() => setView('reconcile')}>
+                          <button
+                            disabled={doorLocked || !!person.withdrawn_at}
+                            onClick={() => setView('reconcile')}
+                          >
                             Correct attendance / enter backup roster
                           </button>
                           <p className="live-note">
@@ -724,6 +768,14 @@ export default function Workspace() {
                           </p>
                         </section>
                       </div>
+                      <AttendeeWithdrawal
+                        key={`withdrawal-${person.id}`}
+                        db={db}
+                        eventId={active.id}
+                        person={person}
+                        onChange={(withdrawn_at) => updatePerson({ id: person.id, withdrawn_at })}
+                        onLockChange={setWithdrawalLocked}
+                      />
                     </>
                   ) : (
                     <>
@@ -844,49 +896,30 @@ export default function Workspace() {
                         eventName={active.name}
                         eventDate={active.event_date}
                         venue={active.venue}
-                        roster={roster}
+                        roster={activeRoster}
                         onLockChange={setDoorLocked}
                       />
                       <section className="organizer-space-card">
                         <h2>Roster</h2>
                         <p>
-                          {roster.length} of {active.capacity} attendees saved
+                          {activeRoster.length} of {active.capacity} places used
+                          {withdrawnRoster.length > 0 && ` · ${withdrawnRoster.length} withdrawn`}
                         </p>
-                        <ul className="roster-list">
-                          {roster
-                            .filter((p) =>
-                              `${p.name} ${p.external_id}`
-                                .toLowerCase()
-                                .includes(query.toLowerCase().trim()),
-                            )
-                            .map((p) => (
-                              <li key={p.id} className="attendee-row">
-                                <div>
-                                  <strong>{p.name}</strong>
-                                  <span>{p.external_id}</span>
-                                </div>
-                                <button
-                                  className="secondary-button"
-                                  disabled={doorLocked}
-                                  onClick={() => {
-                                    setPerson(p);
-                                    window.scrollTo(0, 0);
-                                  }}
-                                >
-                                  View {p.name}
-                                </button>
-                              </li>
-                            ))}
-                        </ul>
+                        <ul className="roster-list">{activeRoster.filter(matches).map(row)}</ul>
                         {!roster.length && (
                           <p>No attendees saved yet. Add one or import your roster.</p>
                         )}
-                        {roster.length > 0 &&
-                          !roster.some((p) =>
-                            `${p.name} ${p.external_id}`
-                              .toLowerCase()
-                              .includes(query.toLowerCase().trim()),
-                          ) && <p>No matching attendees.</p>}
+                        {roster.length > 0 && !roster.some(matches) && (
+                          <p>No matching attendees.</p>
+                        )}
+                        {withdrawnRoster.some(matches) && (
+                          <details open={!!query.trim()}>
+                            <summary>Withdrawn ({withdrawnRoster.filter(matches).length})</summary>
+                            <ul className="roster-list">
+                              {withdrawnRoster.filter(matches).map(row)}
+                            </ul>
+                          </details>
+                        )}
                       </section>
                     </>
                   ))}
