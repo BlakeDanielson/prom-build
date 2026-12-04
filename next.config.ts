@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
       {key:'Referrer-Policy', value:'strict-origin-when-cross-origin'},
       {key:'Permissions-Policy', value:'camera=(self), microphone=(), geolocation=()'},
       {key:'X-Robots-Tag', value:'noindex, nofollow'},
-    ]},{source:'/ticket',headers:[{key:'Referrer-Policy',value:'no-referrer'},{key:'Cache-Control',value:'no-store'}]}];
+    ]},{source:'/(ticket|guardian)',headers:[{key:'Referrer-Policy',value:'no-referrer'},{key:'Cache-Control',value:'no-store'}]}];
   },
 };
 export default nextConfig;
