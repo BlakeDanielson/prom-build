@@ -113,3 +113,13 @@ Organizer workspace requests are covered at the database client: any failed call
 Limits: there is no alerting; someone must search the logs or configure a log alert in the hosting account. The anonymous endpoint has no server-side rate limit beyond size and vocabulary checks. A device that never reconnects cannot deliver its reports.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 31 unit/database tests and all 72 desktop/mobile Chromium journeys passed. Tests assert the logged line and the browser payload exclude the pass, credential and attendee details. No hosted log search was performed.
+
+## Attendee corrections — December 4, 2026
+
+Not deployed; on branch `claude/jolly-cannon-xu2erm`. Migration `20261206000000_attendee_corrections.sql` adds `attendee_changes` and `edit_attendee`. The attendee page has an Attendee details card with "Edit name or roster ID", an optional note and an edit history. A lost response can be retried with the same request or settled by "Check whether it saved"; navigation stays locked until it is. A change from another device keeps the organizer's draft and shows the saved values. See [decisions](decisions.md).
+
+Rollout: apply the migration before or with the UI. Without it, the card shows "Edit history unavailable" and editing stays disabled; nothing else is affected. The migration only adds objects, so it does not need a scanner pause.
+
+Not included: withdrawing or deleting attendees, editing event details, and matching re-imports against previous roster IDs.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 34 unit/database tests (including the new embedded-PostgreSQL edit test for authorization, replay, conflicts, duplicates, validation, append-only history and linked tickets/attendance) and all 74 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration or physical-device test was performed.

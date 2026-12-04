@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
 import { validateEvent } from '@/lib/live/validation';
@@ -13,6 +13,7 @@ import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
 import AdmissionReview from './admission-review';
+import AttendeeDetails from './attendee-details';
 import AttendanceReconciliation from './attendance-reconciliation';
 import AttendanceHistory from './attendance-history';
 import AttendanceExport from './attendance-export';
@@ -55,7 +56,14 @@ export default function Workspace() {
     [create, setCreate] = useState(false),
     [add, setAdd] = useState(false),
     [importing, setImporting] = useState(false);
-  const [doorLocked, setDoorLocked] = useState(false);
+  const [sharedLocked, setDoorLocked] = useState(false),
+    [detailsLocked, setDetailsLocked] = useState(false);
+  const doorLocked = sharedLocked || detailsLocked;
+  // A corrected name or roster ID must show in the heading, the roster list and every child view.
+  const updatePerson = useCallback((next: Person) => {
+    setPerson((current) => (current?.id === next.id ? next : current));
+    setRoster((list) => list.map((entry) => (entry.id === next.id ? next : entry)));
+  }, []);
   function navigate(next: typeof view) {
     if (doorLocked) return;
     setAccount(false);
@@ -671,6 +679,14 @@ export default function Workspace() {
                       >
                         <ArrowLeft aria-hidden="true" /> Back to attendees
                       </button>
+                      <AttendeeDetails
+                        key={`details-${person.id}`}
+                        db={db}
+                        eventId={active.id}
+                        person={person}
+                        onSaved={updatePerson}
+                        onLockChange={setDetailsLocked}
+                      />
                       <AdmissionReview
                         key={person.id}
                         db={db}
