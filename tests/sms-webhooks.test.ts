@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import twilio from 'twilio';
+import {organizerSmsRequest} from '../lib/server/sms/organizer';
 import {smsWebhook} from '../lib/server/sms/webhook';
 import {smsDb} from './helpers/sms-db';
 test('callback ingress rejects altered URLs/bodies, persists before ACK and works while dispatch is disabled',async(t)=>{
@@ -31,4 +32,15 @@ test('wrong-number suppression and restore quarantine prevent new submissions wi
  await rpc('sms_restore_quarantine');assert.equal((await db.query<any>('select enabled from sms_sender_scopes')).rows[0].enabled,false);
  assert.equal((await db.query('select * from attendance_log')).rows.length,1);assert.equal((await db.query('select * from sms_suppressions')).rows.length,1);
  }finally{await db.close();}
+});
+
+test('organizer pause sends the complete RPC signature without requiring new enrollment settings',async(t)=>{
+ const env={NEXT_PUBLIC_SUPABASE_URL:'https://fictional.supabase.co',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fictional-key',SUPABASE_SERVICE_ROLE_KEY:'fictional-service',SMS_ENCRYPTION_KEY:'a'.repeat(64),SMS_DIGEST_KEY:'b'.repeat(64),SMS_APP_ORIGIN:'https://fictional.example.test',SMS_SENDER_SCOPE_ID:crypto.randomUUID()};
+ const previous=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]]));Object.assign(process.env,env);let paused=false;
+ t.mock.method(globalThis,'fetch',async(url:unknown,init?:RequestInit)=>{
+  if(String(url).endsWith('/auth/v1/user'))return Response.json({id:crypto.randomUUID(),aud:'authenticated'});
+  assert.match(String(url),/\/rest\/v1\/rpc\/sms_configure_event$/);const body=JSON.parse(String(init?.body));assert.equal(body.p_mode,'disabled');assert.equal(body.p_start,null);assert.equal(body.p_end,null);assert.equal(body.p_name,null);assert.equal(body.p_support,null);paused=true;return Response.json(null);
+ });
+ try{const response=await organizerSmsRequest(new Request(env.SMS_APP_ORIGIN+'/api/sms/organizer',{method:'POST',headers:{Origin:env.SMS_APP_ORIGIN,Authorization:'Bearer fictional-token','Content-Type':'application/json'},body:JSON.stringify({action:'configure',eventId:crypto.randomUUID(),mode:'disabled',timezone:'America/Phoenix'})}));assert.equal(response.status,200);assert.equal(paused,true);}
+ finally{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

@@ -14,7 +14,7 @@ export async function organizerSmsRequest(request:Request){
   if(input.action==='snapshot')return reply(200,'Messaging status.',{snapshot:await rpc('sms_organizer_snapshot',{p_actor:actor,p_event:input.eventId}),health:await rpc('sms_health',{p_actor:actor,p_event:input.eventId})});
   if(input.action==='configure'){
    const scope=process.env.SMS_SENDER_SCOPE_ID;if(!scope||!uuid.test(scope))return reply(503,'Sender scope has not been provisioned.');
-   await rpc('sms_configure_event',{p_actor:actor,p_event:input.eventId,p_scope:scope,p_timezone:input.timezone,p_start:input.startsAt,p_end:input.endsAt,p_name:input.displayName,p_support:input.support,p_freshness:600,p_mode:input.mode});return reply(200,'Settings saved. Dispatch still requires deployment activation.');
+   await rpc('sms_configure_event',{p_actor:actor,p_event:input.eventId,p_scope:scope,p_timezone:input.timezone,p_start:input.startsAt??null,p_end:input.endsAt??null,p_name:input.displayName??null,p_support:input.support??null,p_freshness:600,p_mode:input.mode});return reply(200,'Settings saved. Dispatch still requires deployment activation.');
   }
   if(input.action==='invite'&&input.approved===true&&typeof input.attendeeId==='string'&&uuid.test(input.attendeeId)&&typeof input.phone==='string'){
    const phone=normalizePhone(input.phone),endpoint=randomUUID(),invitation=opaqueToken();
