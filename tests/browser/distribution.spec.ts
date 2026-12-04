@@ -231,6 +231,70 @@ test('mobile link displays one ticket, downloads QR and removes revoked card on 
   await expect(page.getByText(/Open the full private link/)).toBeVisible();
 });
 
+test('mobile ticket still shows its QR without a connection, unverified and without card details', async ({
+  page,
+}) => {
+  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'Requires configured build');
+  let mode: 'ok' | 'down' | 'revoked' = 'ok',
+    calls = 0;
+  await page.route('**/rest/v1/rpc/mobile_ticket', (r) => {
+    calls++;
+    if (mode === 'down') return r.abort();
+    return r.fulfill(
+      mode === 'revoked'
+        ? { status: 400, json: { code: '22023', message: 'Unavailable' } }
+        : {
+            json: {
+              name: 'Fictional Guest',
+              external_id: 'PHONE-001',
+              event_name: 'Phone rehearsal',
+              event_date: '2027-04-30',
+              venue: 'Test hall',
+            },
+          },
+    );
+  });
+  const refresh = () => page.getByRole('button', { name: 'Refresh ticket', exact: true }).click();
+  const decoded = () =>
+    page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL('image/png'));
+  await page.goto('/ticket#' + new URLSearchParams({ code: credential }));
+  await expect(page.getByRole('heading', { name: 'Phone rehearsal' })).toBeVisible();
+  const verifiedPixels = await decoded();
+
+  // Browser reports offline: no request is attempted, the same code stays on screen.
+  await page.context().setOffline(true);
+  await expect(page.getByText(/has not been re-checked/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Not re-checked' })).toBeVisible();
+  await expect(page.getByText('Fictional Guest')).toHaveCount(0);
+  await expect(page.getByText('Phone rehearsal')).toHaveCount(0);
+  expect(await decoded()).toEqual(verifiedPixels);
+  const before = calls;
+  await refresh();
+  expect(calls).toBe(before);
+
+  // "Online" but the request fails (venue Wi-Fi): still unverified, never reported as revoked.
+  mode = 'down';
+  await page.context().setOffline(false);
+  await expect(page.getByText(/has not been re-checked/)).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByText(/may have been replaced or revoked/)).toHaveCount(0);
+
+  // Reconnecting restores the verified card.
+  mode = 'ok';
+  await refresh();
+  await expect(page.getByRole('heading', { name: 'Phone rehearsal' })).toBeVisible();
+
+  // A revoked ticket is withdrawn as soon as the database says so.
+  mode = 'revoked';
+  await refresh();
+  await expect(page.getByText(/may have been replaced or revoked/)).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  // Losing the connection afterwards does not bring a rejected code back unlabelled.
+  await page.context().setOffline(true);
+  await expect(page.getByRole('heading', { name: 'Not re-checked' })).toBeVisible();
+  await expect(page.getByText('Fictional Guest')).toHaveCount(0);
+});
+
 test('email requires confirmed recipient and preserves request/recipient on an uncertain retry', async ({
   page,
 }) => {

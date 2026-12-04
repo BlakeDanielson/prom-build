@@ -92,3 +92,14 @@ The separate fictional 20-person SSS event is prepared: roster imported, 18 clea
 The rehearsal exposed small form text and a trailing blank print page. The follow-up puts mobile roster actions below search so labels remain readable, uses 16px organizer/scanner fields (including readonly links) and page breaks only between ticket sections. Local PDF coverage checks 1, 2 and 20 tickets, Letter/A4 and hidden sharing controls. Physical Safari focus/zoom and native print retests remain required after deployment. No database or attendance behavior changes.
 
 Verification: Node 22 typecheck, production build, all 27 unit/database tests and all 66 desktop/mobile Chromium journeys passed. Browser responses and camera sources are synthetic. Changes are locally verified; production release evidence is recorded separately.
+
+## Scanner connection resilience and offline ticket display — December 4, 2026
+
+Not deployed; changes are on branch `claude/jolly-cannon-xu2erm`.
+
+- A failed attendance refresh no longer clears the scanner. The roster, an open confirmation and the camera stay, a Reconnecting banner shows the time of the displayed data, and retries back off (2/4/8 seconds, then every 10). After two minutes without a successful refresh the roster is withdrawn as before. Ended access and browser-reported offline still stop everything at once. The connection-failure notice clears on the next successful refresh.
+- The mobile ticket page shows the QR when offline or when its check fails, labelled as not re-checked and without card details. A database rejection still removes it.
+- Source is formatted with Prettier; ESLint runs with pre-existing findings as warnings. No behavior change from formatting.
+- No schema change.
+
+Local verification on Node 22: formatting check, lint (0 errors; 31 pre-existing warnings), typecheck, production build, all 27 unit/database tests and all 72 desktop/mobile Chromium journeys passed. New journeys cover a refresh failure with the camera running and a confirmation open, retry backoff, recovery, ended access, the two-minute withdrawal, and the ticket page offline, with a failed request, restored and revoked. Browser responses and camera sources are synthetic. No hosted, physical-phone or venue-network test was performed; the physical checklist item "go offline: camera must stop" still applies to Airplane Mode, and a new check for a weak-signal refresh failure is needed.

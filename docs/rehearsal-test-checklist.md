@@ -76,6 +76,8 @@ Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21), 
 - [ ] During P02's cleared new-arrival check-in, keep the camera running through Confirm and save. Present RECON-001 next; it must resolve without Start camera or Scan next ticket. In Check in mode it must say already checked in. Do not change direction automatically.
 - [ ] While confirmation or saving is active, show another QR. It must not replace the current attendee or create another write. An unresolved save must block every new action until settled.
 - [ ] Background/lock the phone, go offline and leave the scanner in separate checks. Camera must stop. Returning requires a deliberate Start camera; permission prompts depend on browser settings. Unresolved attendance must remain protected.
+- [ ] With the camera running and a confirmation open, weaken the connection without Airplane Mode (walk out of Wi-Fi range or block the network at the router). The roster, confirmation and camera must stay with a Reconnecting banner; it must clear on reconnect, and the roster must be withdrawn after about two minutes without one.
+- [ ] Open a mobile ticket, enable Airplane Mode and return to the page. The QR must remain, labelled as not re-checked, without name or event details.
 - [ ] Repeat on physical iPhone Safari and Android Chrome. Record any preview freeze, repeat prompt, accidental duplicate, focus/scroll issue and practical per-ticket time. Emulated Chromium passes do not count as physical acceptance.
 
 ### P01 — New arrival requires admission clearance

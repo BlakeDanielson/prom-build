@@ -14,7 +14,7 @@ For a wrong recipient, stop retrying and replace the ticket. Its old link and QR
 
 `/ticket#code=...` uses the existing opaque QR credential in the URL fragment. Fragments are not sent in HTTP URL requests; the page sends the credential to the scoped `mobile_ticket` RPC over HTTPS. Possession reveals only the attendee's name/roster ID and event name/date/venue. It grants no organizer/volunteer access and reveals no contacts, clearance notes or attendance history. It is a bearer link: anyone it is forwarded to can view that ticket.
 
-The mobile page has no login requirement, stores no credential in browser storage, uses no-referrer/no-store responses and revalidates on refresh, visibility return and connectivity changes. Attendees can download the QR image, save it to Photos or take a screenshot before travel. This is not an offline web app or an Apple/Google Wallet pass. Door writes still require connectivity. Ticket pages do not claim payment, agreement completion or admission eligibility.
+The mobile page has no login requirement, stores no credential in browser storage, uses no-referrer/no-store responses and revalidates on refresh, visibility return and connectivity changes. When offline or when that check cannot reach the service, it still shows the QR, labelled as not re-checked and without attendee or event details; a database rejection removes it. Attendees can download the QR image, save it to Photos or take a screenshot before travel. This is not an offline web app or an Apple/Google Wallet pass. Door writes still require connectivity. Ticket pages do not claim payment, agreement completion or admission eligibility.
 
 ## Email service
 

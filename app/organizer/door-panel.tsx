@@ -35,6 +35,11 @@ type Pending = {
   credential?: string;
 };
 const statusLabel = { not_arrived: 'Not arrived', inside: 'Inside', departed: 'Departed' };
+// A failed refresh keeps the last authorized roster on screen for a bounded time. Every save and QR
+// lookup is still checked by the database, so stale rows cannot record attendance on their own.
+const REFRESH_INTERVAL_MS = 10000;
+const RETRY_DELAYS_MS = [2000, 4000, 8000];
+const MAX_STALE_MS = 120000;
 export default function DoorPanel({
   db,
   eventId,
@@ -63,6 +68,11 @@ export default function DoorPanel({
     [recoveryError, setRecoveryError] = useState('');
   const [recovered, setRecovered] = useState<PendingAttendance | null>(null),
     [recoveryTick, setRecoveryTick] = useState(0);
+  const [reconnecting, setReconnecting] = useState(false);
+  const lastSuccess = useRef(0),
+    failures = useRef(0),
+    nextRefresh = useRef(0),
+    connectionNotice = useRef(false);
   useEffect(() => {
     let active = true;
     setRecoveryReady(false);
@@ -97,30 +107,49 @@ export default function DoorPanel({
     revision = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++revision.current;
+    nextRefresh.current = Date.now() + REFRESH_INTERVAL_MS;
+    const drop = (message: string) => {
+      failures.current = 0;
+      lastSuccess.current = 0;
+      setReconnecting(false);
+      setSnapshot(null);
+      setConfirm(null);
+      setSaved(null);
+      setQuery('');
+      setNotice(message);
+    };
+    const failed = () => {
+      // Without a recent authorized roster there is nothing safe to keep showing.
+      if (!lastSuccess.current || Date.now() - lastSuccess.current > MAX_STALE_MS) {
+        drop('Could not refresh attendance. Check your connection and retry.');
+        connectionNotice.current = true;
+        return;
+      }
+      setReconnecting(true);
+      // Retry sooner after a failure, then fall back to the normal interval.
+      nextRefresh.current =
+        Date.now() + (RETRY_DELAYS_MS[failures.current++] ?? REFRESH_INTERVAL_MS);
+    };
     try {
       const { data, error } = await db.rpc('door_snapshot', { p_event: eventId, p_token: token });
       if (!alive.current || request !== revision.current) return;
       if (error) {
-        setSnapshot(null);
-        setConfirm(null);
-        setSaved(null);
-        setQuery('');
-        setNotice(
-          error.code === '42501'
-            ? 'Access is unavailable. Your link may be expired or revoked. Ask the organizer for help.'
-            : 'Could not refresh attendance. Check your connection and retry.',
-        );
+        // Ended access is never retried or kept on screen.
+        if (error.code === '42501')
+          drop(
+            'Access is unavailable. Your link may be expired or revoked. Ask the organizer for help.',
+          );
+        else failed();
         return;
       }
+      failures.current = 0;
+      lastSuccess.current = Date.now();
+      setReconnecting(false);
+      if (connectionNotice.current) setNotice('');
+      connectionNotice.current = false;
       setSnapshot(data);
     } catch {
-      if (alive.current && request === revision.current) {
-        setSnapshot(null);
-        setConfirm(null);
-        setSaved(null);
-        setQuery('');
-        setNotice('Could not refresh attendance. Check your connection and retry.');
-      }
+      if (alive.current && request === revision.current) failed();
     }
   }, [db, eventId, token]);
   useEffect(() => {
@@ -129,6 +158,9 @@ export default function DoorPanel({
       setOnline(navigator.onLine);
       if (!navigator.onLine) {
         revision.current++;
+        failures.current = 0;
+        lastSuccess.current = 0;
+        setReconnecting(false);
         setSnapshot(null);
         setConfirm(null);
         setSaved(null);
@@ -137,8 +169,8 @@ export default function DoorPanel({
     connection();
     void refresh();
     const interval = setInterval(() => {
-      if (!working.current && navigator.onLine) void refresh();
-    }, 10000);
+      if (Date.now() >= nextRefresh.current && !working.current && navigator.onLine) void refresh();
+    }, 1000);
     window.addEventListener('offline', connection);
     window.addEventListener('online', connection);
     return () => {
@@ -292,7 +324,6 @@ export default function DoorPanel({
           }
         } else {
           setNotice('Save not confirmed. Retry this same action to safely check its result.');
-          setSnapshot(null);
         }
       } else {
         clearPendingAttendance(sessionStorage, recoveryKey);
@@ -305,10 +336,7 @@ export default function DoorPanel({
       }
       await refresh();
     } catch {
-      if (alive.current) {
-        setSnapshot(null);
-        setNotice('Save not confirmed. Reconnect and retry this same action.');
-      }
+      if (alive.current) setNotice('Save not confirmed. Reconnect and retry this same action.');
     } finally {
       working.current = false;
       if (alive.current) setBusy(false);
@@ -374,7 +402,13 @@ export default function DoorPanel({
         </p>
       )}
       <div className="door-status">
-        <span>{snapshot && online ? 'Connected' : 'Connection unavailable'}</span>
+        <span>
+          {!snapshot || !online
+            ? 'Connection unavailable'
+            : reconnecting
+              ? 'Reconnecting…'
+              : 'Connected'}
+        </span>
         {snapshot && <span>{attendees.filter((p) => p.status === 'inside').length} inside</span>}
         <button
           className="text-button"
@@ -386,6 +420,12 @@ export default function DoorPanel({
           Refresh attendance
         </button>
       </div>
+      {snapshot && online && reconnecting && (
+        <p role="status" className="organizer-space-banner">
+          Reconnecting… Showing attendance from {new Date(snapshot.as_of).toLocaleTimeString()}.
+          Every scan and save is still checked before it counts.
+        </p>
+      )}
       {notice && (
         <p role="status" className="organizer-space-notice">
           {notice}

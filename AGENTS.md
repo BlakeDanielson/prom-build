@@ -20,7 +20,7 @@ Schoolstub serves after-prom organizers, door volunteers and families. The publi
 
 ## Development and verification
 
-Use Node 22 and the npm lockfile. `bash scripts/development.sh setup` installs dependencies and Chromium; `dev` starts the app; `check` runs typecheck and unit/database tests; `verify` additionally builds and runs browser tests with CI's synthetic Supabase configuration. Run setup in a fresh checkout/worktree. Use separate worktrees for simultaneous coding and `codex/` feature branches.
+Use Node 22 and the npm lockfile. `bash scripts/development.sh setup` installs dependencies and Chromium; `dev` starts the app; `check` runs formatting, lint, typecheck and unit/database tests; `verify` additionally builds and runs browser tests with CI's synthetic Supabase configuration. Run setup in a fresh checkout/worktree. Use separate worktrees for simultaneous coding and `codex/` feature branches.
 
 Run checks appropriate to the change. Behavior changes need focused regression coverage and the release suite before shipping. Documentation-only edits need consistency/link checks; do not claim a hosted or physical-device test was run unless it actually was. Preserve the generated Next.js guidance below and consult bundled version-specific docs before Next.js code changes.
 

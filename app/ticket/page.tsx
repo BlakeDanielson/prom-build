@@ -11,32 +11,45 @@ type Card = {
   event_date: string;
   venue: string;
 };
+// The QR is the credential already in the private link, so it can be shown without a connection.
+// Only the door scan decides admission; an unverified code is labelled and never shows card details.
+type Check = 'checking' | 'verified' | 'unverified' | 'invalid' | 'bad_link' | 'unconfigured';
+const notices: Record<Check, string> = {
+  checking: 'Checking your ticket…',
+  verified: 'Save the QR image before you travel. Keep this link private.',
+  unverified:
+    'You appear to be offline, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
+  invalid: 'Ticket unavailable. It may have been replaced or revoked. Contact your organizer.',
+  bad_link: 'Ticket unavailable. Open the full private link from your organizer.',
+  unconfigured: 'Ticket service is not configured. Contact your organizer.',
+};
 export default function MobileTicket() {
   const [card, setCard] = useState<Card | null>(null),
     [credential, setCredential] = useState(''),
-    [notice, setNotice] = useState('Loading your ticket…');
+    [check, setCheck] = useState<Check>('checking'),
+    [concealed, setConcealed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     revision = useRef(0);
   const load = useCallback(async () => {
     const rev = ++revision.current;
-    setCard(null);
     const code = new URLSearchParams(window.location.hash.slice(1)).get('code') ?? '';
     setCredential(code);
+    setCard(null);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
       key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) {
-      setNotice('Ticket service is not configured. Contact your organizer.');
+      setCheck('unconfigured');
       return;
     }
     if (!validTicketCredential(code)) {
-      setNotice('Ticket unavailable. Open the full private link from your organizer.');
+      setCheck('bad_link');
       return;
     }
     if (!navigator.onLine) {
-      setNotice('Connect to the internet to refresh your ticket, or use your saved QR image.');
+      setCheck('unverified');
       return;
     }
-    setNotice('Checking your ticket…');
+    setCheck('checking');
     try {
       const db = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -44,32 +57,35 @@ export default function MobileTicket() {
       });
       const { data, error } = await db.rpc('mobile_ticket', { p_credential: code });
       if (rev !== revision.current) return;
+      // Only the database's own rejection withdraws the code; a failed connection proves nothing.
+      if (error) {
+        setCheck(error.code === '22023' ? 'invalid' : 'unverified');
+        return;
+      }
       if (
-        error ||
         !data ||
         !['name', 'external_id', 'event_name', 'event_date', 'venue'].every(
           (k) => typeof data[k] === 'string',
         )
-      )
-        throw new Error();
-      setCard(data);
-      setNotice('Save the QR image before you travel. Keep this link private.');
-    } catch {
-      if (rev === revision.current) {
-        setCard(null);
-        setNotice(
-          'Ticket unavailable. It may have been replaced or revoked. Contact your organizer.',
-        );
+      ) {
+        setCheck('invalid');
+        return;
       }
+      setCard(data);
+      setCheck('verified');
+    } catch {
+      if (rev === revision.current) setCheck('unverified');
     }
   }, []);
   useEffect(() => {
     void load();
     const visible = () => {
-      if (document.visibilityState === 'visible') void load();
-      else {
+      if (document.visibilityState === 'visible') {
+        setConcealed(false);
+        void load();
+      } else {
         revision.current++;
-        setCard(null);
+        setConcealed(true);
       }
     };
     window.addEventListener('hashchange', load);
@@ -84,6 +100,8 @@ export default function MobileTicket() {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [load]);
+  const showCode =
+    !concealed && (check === 'verified' || check === 'unverified' || check === 'checking');
   function download() {
     if (!canvas.current) return;
     const a = document.createElement('a');
@@ -94,16 +112,22 @@ export default function MobileTicket() {
   return (
     <main className="organizer-space mobile-ticket">
       <h1>Your Schoolstub ticket</h1>
-      <p role="status">{notice}</p>
-      {card && (
+      <p role="status">{notices[check]}</p>
+      {showCode && (
         <>
           <div className="ticket-card">
-            <h2>{card.event_name}</h2>
-            <p>
-              {card.event_date} · {card.venue}
-            </p>
-            <strong>{card.name}</strong>
-            <p>{card.external_id}</p>
+            {card ? (
+              <>
+                <h2>{card.event_name}</h2>
+                <p>
+                  {card.event_date} · {card.venue}
+                </p>
+                <strong>{card.name}</strong>
+                <p>{card.external_id}</p>
+              </>
+            ) : (
+              <h2>{check === 'checking' ? 'Checking ticket…' : 'Not re-checked'}</h2>
+            )}
             <QRCodeCanvas
               ref={canvas}
               value={credential}

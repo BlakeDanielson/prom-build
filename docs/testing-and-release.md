@@ -58,3 +58,7 @@ Follow [branded site rollout](branded-sites-implementation.md#coordinated-hosted
 ## Continuous camera acceptance
 
 The QR browser regression uses actual synthetic QR pixels and one capture stream across cancel, delayed save and next-ticket confirmation. It checks paused decoding, same-code suppression/rearming, current mode, explicit writes and track shutdown on offline, page hidden and session exit. Physical Safari/Android must separately verify permission behavior, camera preview continuity, consecutive tickets and no extra start/next tap after confirmation or cancellation. An unresolved save must still block new scans; refresh/recovery must not discard it.
+
+## Connection resilience acceptance
+
+`tests/browser/door-resilience.spec.ts` fails attendance refreshes while the synthetic camera is running and a confirmation is open. It checks that the roster, confirmation and camera remain, that retries come sooner than the normal interval, that recovery clears the banner, that an authorization rejection stops the camera and removes the roster, and that the roster is withdrawn after two minutes without a refresh. The mobile-ticket journey checks the offline and failed-request display, and removal on a database rejection. These use mocked responses; a physical weak-signal check on iPhone Safari and Android Chrome is still required and is listed in the rehearsal checklist.
