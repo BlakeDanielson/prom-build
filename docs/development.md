@@ -36,3 +36,7 @@ See [ticket distribution](ticket-distribution.md) for the optional server-only e
 ## Public school hostname tests
 
 The local Playwright server preloads `tests/fixtures/public-fetch.mjs` to return fictional public RPC responses for two `.schoolstub.test` hosts. Chromium resolves these hosts to the local server. This fixture is loaded only by the test launcher, not the application, and never replaces missing hosted configuration. Real server rendering uses the configured public Supabase connection and `public_site_page` RPC. Public table/role behavior is independently exercised by embedded PostgreSQL tests. Hosted acceptance requires real mapped domains and database reads; local fixtures do not establish it.
+
+## Work backup — December 4, 2026
+
+See [backup and restore](backup-and-restore.md) for the public/private archive split, unpublished branches, restore instructions and the required end-of-session backup check. This documentation change does not change hosted behavior or add test evidence.

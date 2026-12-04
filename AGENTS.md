@@ -43,6 +43,13 @@ Run checks appropriate to the change. Behavior changes need focused regression c
 
 Development was authorized on November 29, 2026; the earlier pilot-sales gate does not block implementation. Real-event readiness remains separate. Finish authorized work without repetitive permission prompts. Report changed behavior, checks actually run, and material limitations. Do not treat local changes as merged or deployed; verify exact commit and deployment when release is part of the task.
 
+
+## Backup completion rule
+
+GitHub is the durable backup for project work. Read `docs/backup-and-restore.md`. At the end of a work session, save decisions, plans and verification evidence to files; commit and push safe work to a `codex/` branch even when unfinished, labeling its status. Verify the remote commit SHA before reporting it backed up. Backing up does not authorize merging, deploying, sending messages or activating saved automations. Preserve other working copies; never force-push to make a backup.
+
+Private business material, project conversation exports and unpublished research belong only in the private Schoolstub work archive identified in the backup guide. Never copy credentials, bearer QR/ticket files, environment files or real student records into either repository. If something cannot be backed up, record the exact gap and report it. Chat-only plans are not a durable backup: record their decisions and outputs before finishing.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
