@@ -1,5 +1,7 @@
 # First pilot readiness
 
+Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
+
 Updated December 2, 2026. Target planning window: April 2027 or later, subject to an actual organizer's event date. No organizer or event is committed yet. This is a working delivery plan, not a declaration of readiness.
 
 ## Offer and scope
