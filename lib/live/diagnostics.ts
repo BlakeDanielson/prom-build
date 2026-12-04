@@ -8,6 +8,7 @@ export const problemAreas = [
   'door.storage',
   'ticket.check',
   'email.send',
+  'organizer.api',
   'client.unhandled',
 ] as const;
 export type ProblemArea = (typeof problemAreas)[number];
@@ -21,11 +22,14 @@ export type ProblemReport = {
   online: boolean;
   eventId?: string;
   requestId?: string;
+  // Only for organizer.api: which call failed, e.g. rpc.issue_ticket or table.attendees.
+  operation?: string;
   // Only for client.unhandled, and always redacted.
   detail?: string;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const codePattern = /^[A-Za-z0-9_]{1,24}$/;
+const operationPattern = /^(rpc|table|auth)\.[a-z_]{1,48}$/;
 
 /** Reduces any thrown value or API error to a short code. Messages are never used. */
 export function problemCode(error: unknown): string {
@@ -65,6 +69,15 @@ export function parseProblemReport(value: unknown): ProblemReport | null {
     if (input[key] === undefined) continue;
     if (typeof input[key] !== 'string' || !uuid.test(input[key])) return null;
     report[key] = input[key].toLowerCase();
+  }
+  if (input.operation !== undefined) {
+    if (
+      report.area !== 'organizer.api' ||
+      typeof input.operation !== 'string' ||
+      !operationPattern.test(input.operation)
+    )
+      return null;
+    report.operation = input.operation;
   }
   if (input.detail !== undefined) {
     if (report.area !== 'client.unhandled' || typeof input.detail !== 'string') return null;

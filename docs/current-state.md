@@ -108,6 +108,8 @@ Local verification on Node 22: formatting check, lint (0 errors; 31 pre-existing
 
 Not deployed; on branch `claude/jolly-cannon-xu2erm`. Scanner refresh, ticket lookup, save, recovery and recovery-storage failures, mobile-ticket check failures, email reservation/provider failures and unhandled script errors now produce a redacted `schoolstub_problem` log line through `/api/diagnostics` (client) or directly (email route). See [decisions](decisions.md) for exactly what is and is not recorded, and [testing and release](testing-and-release.md#problem-reports) for how to read them.
 
-Limits: organizer workspace screens other than the shared scanner (roster import, admission review, reconciliation, publication, export) are not yet wired in. There is no alerting; someone must search the logs or configure a log alert in the hosting account. The anonymous endpoint has no server-side rate limit beyond size and vocabulary checks. A device that never reconnects cannot deliver its reports.
+Organizer workspace requests are covered at the database client: any failed call from roster import, admission review, tickets, reconciliation, publication, export or volunteer access is reported as `organizer.api` with the call name (for example `rpc.issue_ticket`). Wrong passwords and expired sign-ins are not reported; auth service failures are.
+
+Limits: there is no alerting; someone must search the logs or configure a log alert in the hosting account. The anonymous endpoint has no server-side rate limit beyond size and vocabulary checks. A device that never reconnects cannot deliver its reports.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 31 unit/database tests and all 72 desktop/mobile Chromium journeys passed. Tests assert the logged line and the browser payload exclude the pass, credential and attendee details. No hosted log search was performed.

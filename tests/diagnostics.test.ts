@@ -25,10 +25,24 @@ test('problem reports accept only fixed vocabulary and identifiers', () => {
     { ...valid, online: 'yes' },
     { ...valid, eventId: 'not-a-uuid' },
     { ...valid, requestId: credential },
+    // Operation names only belong to organizer API reports, and only in their fixed shape.
+    { ...valid, operation: 'rpc.issue_ticket' },
+    { ...valid, area: 'organizer.api', operation: 'rpc.Fictional Guest' },
+    { ...valid, area: 'organizer.api', operation: 'table.attendees?name=eq.x' },
+    { ...valid, area: 'organizer.api', operation: 'rpc.' + 'a'.repeat(49) },
     // Free text is refused everywhere except unhandled script errors.
     { ...valid, detail: 'Fictional Guest could not be saved' },
   ])
     assert.equal(parseProblemReport(bad), null);
+  assert.deepEqual(
+    parseProblemReport({
+      ...valid,
+      area: 'organizer.api',
+      role: 'organizer',
+      operation: 'table.attendees',
+    }),
+    { ...valid, area: 'organizer.api', role: 'organizer', operation: 'table.attendees' },
+  );
   const unhandled = parseProblemReport({
     area: 'client.unhandled',
     code: 'error',

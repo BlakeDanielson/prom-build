@@ -36,7 +36,7 @@ export function reportProblem(input: ProblemReport) {
     // Validate locally with the server's rules so a malformed report is never sent.
     const report = parseProblemReport(input);
     if (!report) return;
-    const key = `${report.area}|${report.code}`;
+    const key = `${report.area}|${report.operation ?? ''}|${report.code}`;
     const now = Date.now();
     if (now - (lastSent.get(key) ?? -REPEAT_MS) < REPEAT_MS) return;
     lastSent.set(key, now);
