@@ -84,3 +84,11 @@ Phone rehearsal follow-up: the correction form now provides explicit Clear arriv
 ## Continuous camera scanning
 
 Camera capture now stays connected through ticket lookup, explicit confirmation, cancel and a confirmed save. QR decoding pauses while reviewing/saving; presenting the next ticket resumes the flow without Start camera or Scan next ticket. The same QR held in view is suppressed until removed or replaced by a different code. Check-in/out mode remains explicit, and every attendance change still requires confirmation. Camera stops on Stop camera, backgrounding, offline/lost authorized snapshot, roster search, recovery block or leaving the scanner. Reloading or returning from those stops requires Start camera; browser permission prompts remain browser-controlled. No schema change. Physical-phone acceptance of this new camera lifecycle remains open.
+
+## SSS core rehearsal and presentation fixes — December 3, 2026
+
+The separate fictional 20-person SSS event is prepared: roster imported, 18 cleared / one pending / one held, 20 active tickets saved privately and baseline/paper CSVs downloaded. Agent-observed iPhone Mirroring checks covered the admission gate, explicit confirmation, cancel and camera-denial guidance. Mirroring cannot use the iPhone camera; Blake directly confirmed Avery’s scan/cancel and a consecutive Charlotte scan with the camera still running. Post-Avery hosted verification showed all 20 Not arrived. See the [SSS checkpoint](rehearsals/sss-junior-prom/checkpoint-2026-12-03.md). Full arrival/departure and physical printing remain open.
+
+The rehearsal exposed small form text and a trailing blank print page. The follow-up uses 16px organizer/scanner fields (including readonly links) and page breaks only between ticket sections. Local PDF coverage checks 1, 2 and 20 tickets, Letter/A4 and hidden sharing controls. Physical Safari focus/zoom and native print retests remain required after deployment. No database or attendance behavior changes.
+
+Verification: Node 22 typecheck, production build, all 27 unit/database tests and all 66 desktop/mobile Chromium journeys passed. Browser responses and camera sources are synthetic. Changes are locally verified; production release evidence is recorded separately.

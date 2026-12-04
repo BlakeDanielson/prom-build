@@ -4,6 +4,10 @@ Last updated: December 2, 2026, America/Phoenix. Owner: Blake + engineering.
 
 This is the resumable acceptance checklist for the attendance pilot and remaining full-platform work. Check a box only after recording the observed result. A previous automated test does not establish physical-device or venue acceptance. No real event is approved by this document.
 
+## Latest core rehearsal — December 3, 2026
+
+Continue the separate [SSS 20-person rehearsal](rehearsals/sss-junior-prom/README.md) from its [checkpoint](rehearsals/sss-junior-prom/checkpoint-2026-12-03.md). It preserves the reconciliation event below. SSS preparation, admission-gate/cancel checks and user-reported continuous camera cancel/next-ticket passed; full attendance, physical printing and volunteer/concurrent devices remain open. The older resume instructions below apply specifically to the original reconciliation event.
+
 ## Resume here
 
 **Next test: P00 — continuous camera on the phone after the scanner update is deployed. Then P01 — new attendee blocked until cleared. RECON-004 has not been created.**
