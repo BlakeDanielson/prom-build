@@ -14,6 +14,7 @@ test('callback ingress rejects altered URLs/bodies, persists before ACK and work
  try{
  assert.equal((await smsWebhook(request(params,'invalid'),'inbound')).status,403);assert.equal(mutations.length,0);
  assert.equal((await smsWebhook(request({...params,OptOutType:'START'}),'inbound')).status,403);assert.equal(mutations.length,0);
+ assert.equal((await smsWebhook(new Request(url+'?altered=true',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','x-twilio-signature':signature},body:new URLSearchParams(params)}),'inbound')).status,403);
  const wrongUrlSignature=twilio.getExpectedTwilioSignature(env.TWILIO_AUTH_TOKEN,'https://other.example.test/api/sms/inbound',params);
  assert.equal((await smsWebhook(request(params,wrongUrlSignature),'inbound')).status,403);
  delete process.env.TWILIO_VERIFY_SERVICE_SID; // Enrollment configuration must not gate STOP ingestion.

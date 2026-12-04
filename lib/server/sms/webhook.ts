@@ -10,9 +10,10 @@ export async function smsWebhook(request:Request,kind:'status'|'inbound'){
   const raw=await request.text();if(raw.length>16384)return reply(413,'Callback too large');
   const parsed=new URLSearchParams(raw),params:Record<string,string>={};
   for(const [key,value] of parsed){if(key in params)return reply(400,'Duplicate callback field');params[key]=value;}
-  const attempt=new URL(request.url).searchParams.get('attempt');
+  const incoming=new URL(request.url),attempt=incoming.searchParams.get('attempt');
   if(kind==='status'&&(!attempt||!uuid.test(attempt)))return reply(400,'Invalid callback');
   const url=`${config.origin}/api/sms/${kind}${kind==='status'?`?attempt=${attempt}`:''}`;
+  if(incoming.href!==url)return reply(403,'Invalid callback URL');
   if(!validTwilioSignature(provider,url,params,request.headers.get('x-twilio-signature')||'')||params.AccountSid!==provider.accountSid)return reply(403,'Invalid callback');
   const rpc=rpcClient(config);
   if(kind==='status'){
