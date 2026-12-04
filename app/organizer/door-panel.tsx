@@ -11,6 +11,8 @@ import {
   type PendingAttendance,
 } from '@/lib/live/recovery';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { problemCode } from '@/lib/live/diagnostics';
+import { reportProblem } from '@/lib/live/report';
 
 type Attendee = {
   id: string;
@@ -105,6 +107,22 @@ export default function DoorPanel({
   const working = useRef(false),
     alive = useRef(true),
     revision = useRef(0);
+  const problem = useCallback(
+    (
+      area: 'door.refresh' | 'door.lookup' | 'door.save' | 'door.recover' | 'door.storage',
+      code: string,
+      requestId?: string,
+    ) =>
+      reportProblem({
+        area,
+        code,
+        role: token ? 'volunteer' : 'organizer',
+        online: navigator.onLine,
+        eventId,
+        requestId,
+      }),
+    [eventId, token],
+  );
   const refresh = useCallback(async () => {
     const request = ++revision.current;
     nextRefresh.current = Date.now() + REFRESH_INTERVAL_MS;
@@ -118,7 +136,8 @@ export default function DoorPanel({
       setQuery('');
       setNotice(message);
     };
-    const failed = () => {
+    const failed = (code: string) => {
+      problem('door.refresh', code);
       // Without a recent authorized roster there is nothing safe to keep showing.
       if (!lastSuccess.current || Date.now() - lastSuccess.current > MAX_STALE_MS) {
         drop('Could not refresh attendance. Check your connection and retry.');
@@ -135,11 +154,12 @@ export default function DoorPanel({
       if (!alive.current || request !== revision.current) return;
       if (error) {
         // Ended access is never retried or kept on screen.
-        if (error.code === '42501')
+        if (error.code === '42501') {
+          problem('door.refresh', '42501');
           drop(
             'Access is unavailable. Your link may be expired or revoked. Ask the organizer for help.',
           );
-        else failed();
+        } else failed(problemCode(error));
         return;
       }
       failures.current = 0;
@@ -149,9 +169,9 @@ export default function DoorPanel({
       connectionNotice.current = false;
       setSnapshot(data);
     } catch {
-      if (alive.current && request === revision.current) failed();
+      if (alive.current && request === revision.current) failed('network');
     }
-  }, [db, eventId, token]);
+  }, [db, eventId, token, problem]);
   useEffect(() => {
     alive.current = true;
     const connection = () => {
@@ -219,6 +239,11 @@ export default function DoorPanel({
         !['saved', 'cancelled'].includes(data.outcome) ||
         (recovered.action !== 'reconcile' && data.action !== recovered.action)
       ) {
+        problem(
+          'door.recover',
+          error ? problemCode(error) : 'invalid_response',
+          recovered.requestId,
+        );
         setNotice(
           error?.code === '42501'
             ? 'Recovery access unavailable. Keep this request reference and ask the event lead to reconcile attendance.'
@@ -241,6 +266,7 @@ export default function DoorPanel({
       );
       await refresh();
     } catch {
+      problem('door.recover', 'network', recovered.requestId);
       if (alive.current)
         setNotice(
           'Recovery not confirmed or local recovery storage could not be cleared. Keep this tab and retry.',
@@ -265,6 +291,7 @@ export default function DoorPanel({
         requestId: attempt.request,
       });
     } catch {
+      problem('door.storage', 'unavailable');
       setRecoveryError(
         'Could not preserve this request for recovery. Nothing new was sent. Check browser storage and retry setup.',
       );
@@ -293,6 +320,7 @@ export default function DoorPanel({
       );
       if (!alive.current) return;
       if (error) {
+        problem('door.save', problemCode(error), attempt.request);
         if (['42501', '40001', '22023', '23505', 'P0001', 'P0002'].includes(error.code)) {
           // A rejected retry (for example a now-revoked ticket) cannot disprove the earlier commit.
           if (pending && error.code !== 'P0002') {
@@ -336,6 +364,7 @@ export default function DoorPanel({
       }
       await refresh();
     } catch {
+      problem('door.save', 'network', attempt.request);
       if (alive.current) setNotice('Save not confirmed. Reconnect and retry this same action.');
     } finally {
       working.current = false;
@@ -359,6 +388,7 @@ export default function DoorPanel({
       });
       if (!alive.current) return;
       if (error) {
+        if (error.code !== '22023') problem('door.lookup', problemCode(error));
         setNotice(
           'Ticket unavailable: it may be invalid, revoked, for another event, or your access has ended.',
         );
@@ -380,6 +410,7 @@ export default function DoorPanel({
       setConfirm({ person: data, action, request: crypto.randomUUID(), credential });
       setNotice('Ticket found. Confirm identity and admission requirements before saving.');
     } catch {
+      problem('door.lookup', 'network');
       if (alive.current) setNotice('Could not check ticket. Reconnect and try again.');
     } finally {
       working.current = false;

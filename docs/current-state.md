@@ -103,3 +103,11 @@ Not deployed; changes are on branch `claude/jolly-cannon-xu2erm`.
 - No schema change.
 
 Local verification on Node 22: formatting check, lint (0 errors; 31 pre-existing warnings), typecheck, production build, all 27 unit/database tests and all 72 desktop/mobile Chromium journeys passed. New journeys cover a refresh failure with the camera running and a confirmation open, retry backoff, recovery, ended access, the two-minute withdrawal, and the ticket page offline, with a failed request, restored and revoked. Browser responses and camera sources are synthetic. No hosted, physical-phone or venue-network test was performed; the physical checklist item "go offline: camera must stop" still applies to Airplane Mode, and a new check for a weak-signal refresh failure is needed.
+
+## Problem reporting — December 4, 2026
+
+Not deployed; on branch `claude/jolly-cannon-xu2erm`. Scanner refresh, ticket lookup, save, recovery and recovery-storage failures, mobile-ticket check failures, email reservation/provider failures and unhandled script errors now produce a redacted `schoolstub_problem` log line through `/api/diagnostics` (client) or directly (email route). See [decisions](decisions.md) for exactly what is and is not recorded, and [testing and release](testing-and-release.md#problem-reports) for how to read them.
+
+Limits: organizer workspace screens other than the shared scanner (roster import, admission review, reconciliation, publication, export) are not yet wired in. There is no alerting; someone must search the logs or configure a log alert in the hosting account. The anonymous endpoint has no server-side rate limit beyond size and vocabulary checks. A device that never reconnects cannot deliver its reports.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 31 unit/database tests and all 72 desktop/mobile Chromium journeys passed. Tests assert the logged line and the browser payload exclude the pass, credential and attendee details. No hosted log search was performed.

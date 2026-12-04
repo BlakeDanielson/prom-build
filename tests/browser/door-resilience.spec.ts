@@ -76,6 +76,11 @@ test('a failed refresh keeps the camera and open confirmation; ended access stil
     version++;
     await route.fulfill({ json: { outcome: 'saved', action: args.p_action } });
   });
+  const reports: string[] = [];
+  await page.route('**/api/diagnostics', async (route) => {
+    reports.push(route.request().postData() ?? '');
+    await route.fulfill({ status: 204 });
+  });
   await page.goto(`/door?event=${event}#pass=${pass}`);
   await page.getByRole('button', { name: 'Start camera', exact: true }).click();
   const confirm = page.getByRole('button', { name: 'Confirm check-in', exact: true });
@@ -91,6 +96,17 @@ test('a failed refresh keeps the camera and open confirmation; ended access stil
   await expect(page.getByText('Network rehearsal', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start camera', exact: true })).toHaveCount(0);
   expect(saves).toBe(0);
+  // The failure is reported once, with identifiers only: no pass, credential or attendee details.
+  await expect.poll(() => reports.length).toBe(1);
+  expect(JSON.parse(reports[0])).toEqual({
+    area: 'door.refresh',
+    code: 'network',
+    role: 'volunteer',
+    online: true,
+    eventId: event,
+  });
+  for (const secret of [pass, credential, 'Resilient', 'NET-001'])
+    expect(reports.join()).not.toContain(secret);
 
   network = 'ok';
   await expect(page.getByText(/Reconnecting…/)).toHaveCount(0, { timeout: 15000 });
@@ -108,6 +124,8 @@ test('a failed refresh keeps the camera and open confirmation; ended access stil
   await expect(page.getByText('Network rehearsal', { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Reconnecting…/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Stop camera', exact: true })).toHaveCount(0);
+  await expect.poll(() => reports.map((r) => JSON.parse(r).code)).toEqual(['network', '42501']);
+  expect(reports.join()).not.toContain(pass);
 });
 test('a roster that cannot be refreshed for two minutes is withdrawn, then restored cleanly', async ({
   page,

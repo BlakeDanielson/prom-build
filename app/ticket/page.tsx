@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { QRCodeCanvas } from 'qrcode.react';
 import { validTicketCredential } from '@/lib/live/tickets';
+import { problemCode } from '@/lib/live/diagnostics';
+import { reportProblem } from '@/lib/live/report';
 import '../organizer/workspace.css';
 type Card = {
   name: string;
@@ -59,6 +61,14 @@ export default function MobileTicket() {
       if (rev !== revision.current) return;
       // Only the database's own rejection withdraws the code; a failed connection proves nothing.
       if (error) {
+        // A replaced or revoked ticket is expected; only service failures are reported.
+        if (error.code !== '22023')
+          reportProblem({
+            area: 'ticket.check',
+            code: problemCode(error),
+            role: 'public',
+            online: navigator.onLine,
+          });
         setCheck(error.code === '22023' ? 'invalid' : 'unverified');
         return;
       }
@@ -68,12 +78,24 @@ export default function MobileTicket() {
           (k) => typeof data[k] === 'string',
         )
       ) {
+        reportProblem({
+          area: 'ticket.check',
+          code: 'invalid_response',
+          role: 'public',
+          online: navigator.onLine,
+        });
         setCheck('invalid');
         return;
       }
       setCard(data);
       setCheck('verified');
     } catch {
+      reportProblem({
+        area: 'ticket.check',
+        code: 'network',
+        role: 'public',
+        online: navigator.onLine,
+      });
       if (rev === revision.current) setCheck('unverified');
     }
   }, []);

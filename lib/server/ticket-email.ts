@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { ticketEmail, ticketLink } from '../live/distribution';
 import { validTicketCredential } from '../live/tickets';
+import { problemCode } from '../live/diagnostics';
+import { logProblem } from './diagnostics';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (status: number, message: string, extra: Record<string, unknown> = {}) =>
   Response.json({ message, ...extra }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -79,11 +81,19 @@ export async function sendTicketEmail(request: Request, fetcher: typeof fetch = 
       p_sender: config.from,
       p_origin: config.origin,
     });
-    if (error)
+    if (error) {
+      logProblem('server', {
+        area: 'email.send',
+        code: problemCode(error),
+        stage: 'reserve',
+        eventId: input.eventId,
+        requestId: input.requestId,
+      });
       return reply(
         error.code === '54000' ? 429 : 409,
         'This attempt was blocked. Check access, ticket validity, recipient and retry window. An earlier attempt may have been sent.',
       );
+    }
     if (
       !job ||
       job.id !== input.requestId ||
@@ -111,12 +121,20 @@ export async function sendTicketEmail(request: Request, fetcher: typeof fetch = 
       }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok)
+    if (!response.ok) {
+      logProblem('server', {
+        area: 'email.send',
+        code: `provider_${response.status}`,
+        stage: 'provider',
+        eventId: input.eventId,
+        requestId: input.requestId,
+      });
       return reply(
         502,
         'Email acceptance is unconfirmed. Retry the same request; do not start another send.',
         { uncertain: true },
       );
+    }
     const result = await response.json();
     if (typeof result.id !== 'string') throw new Error('Missing provider acknowledgement');
     const saved = await admin.rpc('accept_ticket_email', {
@@ -127,7 +145,15 @@ export async function sendTicketEmail(request: Request, fetcher: typeof fetch = 
     return reply(200, 'Email accepted by the provider. Inbox delivery is not confirmed.', {
       accepted: true,
     });
-  } catch {
+  } catch (error) {
+    // The message is deliberately not logged: it can contain the recipient or provider text.
+    logProblem('server', {
+      area: 'email.send',
+      code: problemCode(error),
+      stage: 'unconfirmed',
+      eventId: input.eventId,
+      requestId: input.requestId,
+    });
     return reply(
       502,
       'Email acceptance is unconfirmed. Keep this ticket open and retry the same request.',
