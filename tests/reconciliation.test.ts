@@ -11,7 +11,7 @@ async function setup(upgrade=false){
  const db=new PGlite();
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;insert into auth.users values('${u}'),('${v}');`);
  const dir=new URL('../supabase/migrations/',import.meta.url),files=readdirSync(dir).filter(f=>f.endsWith('.sql')).sort();
- for(const f of files.filter(f=>!upgrade||!f.includes('reconciliation')))await db.exec(readFileSync(new URL(f,dir),'utf8'));
+ for(const f of files.filter(f=>!upgrade||f<'20261205000000_attendance_reconciliation.sql'))await db.exec(readFileSync(new URL(f,dir),'utf8'));
  await db.exec(`insert into organizations values('${o}','Fictional');insert into memberships values('${o}','${u}','organizer',true),('${o}','${v}','organizer',true);insert into events(id,organization_id,name,venue,event_date,capacity) values('${e}','${o}','Fictional rehearsal','Hall','2026-01-01',20);insert into attendees(id,event_id,external_id,name) values('${a}','${e}','A','Fictional A'),('${b}','${e}','B','Fictional B'),('${c}','${e}','C','Fictional C');`);
  const rpc=async(name:string,args:unknown[])=>{const r=await db.query<{result:any}>(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) result`,args);return r.rows[0].result;};
  const as=async(id=u)=>db.exec(`reset role;set role authenticated;set request.jwt.claim.sub='${id}'`);
@@ -98,7 +98,8 @@ test('migration backfills existing scans without changing original timestamps or
  await as();await rpc('set_admission_review',[e,a,'cleared','Existing record',0,crypto.randomUUID()]);
  await rpc('record_attendance',[e,a,'check_in',0,crypto.randomUUID(),null]);
  const before=await rpc('door_snapshot',[e,null]);
- await db.exec('reset role');await db.exec(readFileSync(new URL(files.find(f=>f.includes('reconciliation'))!,dir),'utf8'));
+ await db.exec('reset role');for(const file of files.filter(f=>f>='20261205000000_attendance_reconciliation.sql'))await db.exec(readFileSync(new URL(file,dir),'utf8'));
+ assert.equal((await db.query('select * from attendance_notice_intents')).rows.length,0);
  await as();const after=await rpc('door_snapshot',[e,null]);
  assert.deepEqual(after.attendees,before.attendees);assert.equal((await rpc('attendance_review',[e,a])).can_correct,false);
  }finally{await db.close();}
