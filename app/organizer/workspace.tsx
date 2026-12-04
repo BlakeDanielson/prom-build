@@ -15,6 +15,7 @@ import TicketBatch from './ticket-batch';
 import AdmissionReview from './admission-review';
 import AttendeeDetails from './attendee-details';
 import AttendeeWithdrawal from './attendee-withdrawal';
+import EventSettings, { type ManagedEvent } from './event-settings';
 import AttendanceReconciliation from './attendance-reconciliation';
 import AttendanceHistory from './attendance-history';
 import AttendanceExport from './attendance-export';
@@ -22,14 +23,7 @@ import VolunteerAccess from './volunteer-access';
 import './workspace.css';
 
 type Organization = { id: string; name: string };
-type Event = {
-  id: string;
-  organization_id: string;
-  name: string;
-  venue: string;
-  event_date: string;
-  capacity: number;
-};
+type Event = ManagedEvent;
 type Person = { id: string; external_id: string; name: string; withdrawn_at: string | null };
 export default function Workspace() {
   const [db] = useState(workspaceClient);
@@ -56,11 +50,17 @@ export default function Workspace() {
   const [account, setAccount] = useState(false),
     [create, setCreate] = useState(false),
     [add, setAdd] = useState(false),
-    [importing, setImporting] = useState(false);
+    [importing, setImporting] = useState(false),
+    [pendingCreate, setPendingCreate] = useState<{
+      organization: string;
+      input: { name: string; venue: string; event_date: string; capacity: number };
+      request: string;
+    } | null>(null);
   const [sharedLocked, setDoorLocked] = useState(false),
     [detailsLocked, setDetailsLocked] = useState(false),
-    [withdrawalLocked, setWithdrawalLocked] = useState(false);
-  const doorLocked = sharedLocked || detailsLocked || withdrawalLocked;
+    [withdrawalLocked, setWithdrawalLocked] = useState(false),
+    [eventLocked, setEventLocked] = useState(false);
+  const doorLocked = sharedLocked || detailsLocked || withdrawalLocked || eventLocked;
   // A corrected name or roster ID must show in the heading, the roster list and every child view.
   const updatePerson = useCallback((next: Pick<Person, 'id'> & Partial<Person>) => {
     setPerson((current) => (current?.id === next.id ? { ...current, ...next } : current));
@@ -102,6 +102,16 @@ export default function Workspace() {
     setNotice('');
     window.scrollTo(0, 0);
   }
+  const archived = !!active?.archived_at;
+  const eventButton = (event: Event) => (
+    <button key={event.id} onClick={() => choose(event)}>
+      <strong>{event.name}</strong>
+      <span>
+        {event.event_date} · {event.venue}
+        {event.archived_at && ' · Archived'}
+      </span>
+    </button>
+  );
   function choose(event: Event) {
     if (doorLocked) return;
     setActive(event);
@@ -203,16 +213,18 @@ export default function Workspace() {
     };
   }, [db, user?.id]);
 
+  // Reload the roster only when a different event is opened, not when its details change.
+  const activeId = active?.id;
   useEffect(() => {
     setRoster([]);
     setLoadedEvent(null);
     setCsv('');
     setPreview(null);
-    if (!db || !active) return;
+    if (!db || !activeId) return;
     let alive = true;
     db.from('attendees')
       .select('id,external_id,name,withdrawn_at')
-      .eq('event_id', active.id)
+      .eq('event_id', activeId)
       .order('name')
       .then(({ data, error }) => {
         if (!alive) return;
@@ -222,13 +234,13 @@ export default function Workspace() {
           );
         else {
           setRoster(data ?? []);
-          setLoadedEvent(active.id);
+          setLoadedEvent(activeId);
         }
       });
     return () => {
       alive = false;
     };
-  }, [db, active]);
+  }, [db, activeId]);
 
   async function signIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -280,8 +292,7 @@ export default function Workspace() {
   async function createEvent(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db || busy) return;
-    const element = e.currentTarget,
-      form = new FormData(element);
+    const form = new FormData(e.currentTarget);
     const input = {
       name: String(form.get('name')).trim(),
       venue: String(form.get('venue')).trim(),
@@ -293,31 +304,60 @@ export default function Workspace() {
       setNotice(error);
       return;
     }
+    await saveNewEvent({
+      organization: String(form.get('organization')),
+      input,
+      request: crypto.randomUUID(),
+    });
+  }
+  /** A retry reuses the request ID, so a lost response can never create a second event. */
+  async function saveNewEvent(attempt: NonNullable<typeof pendingCreate>) {
+    if (!db || busy) return;
+    if (!navigator.onLine) {
+      setNotice('Offline. Reconnect before creating the event. Nothing is queued.');
+      return;
+    }
     setBusy(true);
+    setPendingCreate(null);
     setNotice('');
     try {
-      const result = await db
-        .from('events')
-        .insert({ ...input, organization_id: String(form.get('organization')) })
-        .select()
-        .single();
-      if (result.error) {
-        setNotice('Event was not saved. Check your access and connection before trying again.');
+      const { data, error } = await db.rpc('create_event', {
+        p_organization: attempt.organization,
+        p_name: attempt.input.name,
+        p_venue: attempt.input.venue,
+        p_date: attempt.input.event_date,
+        p_capacity: attempt.input.capacity,
+        p_request: attempt.request,
+      });
+      if (error) {
+        if (error.code === '42501')
+          setNotice('You do not have access to create events for this organization.');
+        else if (error.code === '22023')
+          setNotice('Check the event name, venue, date and attendee limit, then save again.');
+        else {
+          setPendingCreate(attempt);
+          setNotice('Event not confirmed. Retry to save it once; this cannot create a duplicate.');
+        }
         return;
       }
-      setEvents((previous) => [...previous, result.data]);
-      setActive(result.data);
+      const created = data.event as Event;
+      setEvents((previous) => [...previous.filter((event) => event.id !== created.id), created]);
+      setActive(created);
       setView('overview');
       setPerson(null);
       setCreate(false);
-      element.reset();
-      setNotice('Event saved.');
+      setNotice(data.outcome === 'replayed' ? 'Event was already saved.' : 'Event saved.');
     } catch {
-      setNotice('Connection interrupted. Reload to check whether the event saved before retrying.');
+      setPendingCreate(attempt);
+      setNotice('Event not confirmed. Retry to save it once; this cannot create a duplicate.');
     } finally {
       setBusy(false);
     }
   }
+  const updateEvent = useCallback((next: Event) => {
+    setActive((current) => (current?.id === next.id ? next : current));
+    setEvents((list) => list.map((event) => (event.id === next.id ? next : event)));
+  }, []);
   async function addAttendee(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db || !active || busy) return;
@@ -560,15 +600,23 @@ export default function Workspace() {
           <div className="event-list">
             {events
               .filter((event) => !organizationId || event.organization_id === organizationId)
-              .map((event) => (
-                <button key={event.id} onClick={() => choose(event)}>
-                  <strong>{event.name}</strong>
-                  <span>
-                    {event.event_date} · {event.venue}
-                  </span>
-                </button>
-              ))}
+              .filter((event) => !event.archived_at)
+              .map(eventButton)}
           </div>
+          {events.some(
+            (event) =>
+              event.archived_at && (!organizationId || event.organization_id === organizationId),
+          ) && (
+            <details>
+              <summary>Archived events</summary>
+              <div className="event-list">
+                {events
+                  .filter((event) => !organizationId || event.organization_id === organizationId)
+                  .filter((event) => event.archived_at)
+                  .map(eventButton)}
+              </div>
+            </details>
+          )}
           {!events.length && <p>No events saved yet.</p>}
           {!organizations.length && (
             <p>Your account has no organization access. Ask your organizer to add you.</p>
@@ -577,42 +625,70 @@ export default function Workspace() {
             <section className="organizer-space-card">
               <h2>Create an event</h2>
               <form onSubmit={createEvent}>
-                <label>
-                  Organization
-                  <select name="organization" defaultValue={organizationId}>
-                    {organizations.map((org) => (
-                      <option key={org.id} value={org.id}>
-                        {org.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Event name
-                  <input name="name" maxLength={120} required />
-                </label>
-                <label>
-                  Venue
-                  <input name="venue" maxLength={200} required />
-                </label>
-                <label>
-                  Event date
-                  <input name="date" type="date" required />
-                </label>
-                <label>
-                  Attendee limit
-                  <input
-                    name="capacity"
-                    type="number"
-                    min={1}
-                    max={200}
-                    defaultValue={200}
-                    required
-                  />
-                </label>
-                <button disabled={busy}>Save event</button>
+                <fieldset disabled={!!pendingCreate || busy}>
+                  <label>
+                    Organization
+                    <select name="organization" defaultValue={organizationId}>
+                      {organizations.map((org) => (
+                        <option key={org.id} value={org.id}>
+                          {org.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Event name
+                    <input name="name" maxLength={120} required />
+                  </label>
+                  <label>
+                    Venue
+                    <input name="venue" maxLength={200} required />
+                  </label>
+                  <label>
+                    Event date
+                    <input name="date" type="date" required />
+                  </label>
+                  <label>
+                    Attendee limit
+                    <input
+                      name="capacity"
+                      type="number"
+                      min={1}
+                      max={200}
+                      defaultValue={200}
+                      required
+                    />
+                  </label>
+                </fieldset>
+                {pendingCreate ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void saveNewEvent(pendingCreate)}
+                  >
+                    Retry saving this event
+                  </button>
+                ) : (
+                  <button disabled={busy}>Save event</button>
+                )}
               </form>
-              <button className="secondary-button" onClick={() => setCreate(false)}>
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => {
+                  // An unconfirmed event may exist; reload so it appears rather than being re-created.
+                  if (pendingCreate && db)
+                    void db
+                      .from('events')
+                      .select('*')
+                      .order('event_date')
+                      .then(({ data }) => {
+                        if (data) setEvents(data);
+                      });
+                  setPendingCreate(null);
+                  setCreate(false);
+                }}
+              >
                 Cancel
               </button>
             </section>
@@ -684,10 +760,18 @@ export default function Workspace() {
                   {view === 'overview' ? active.venue : active.name}
                 </p>
               </div>
-              <button disabled={doorLocked} onClick={() => navigate('scanner')}>
-                <ScanLine aria-hidden="true" /> Open scanner
-              </button>
+              {!archived && (
+                <button disabled={doorLocked} onClick={() => navigate('scanner')}>
+                  <ScanLine aria-hidden="true" /> Open scanner
+                </button>
+              )}
             </div>
+            {archived && (
+              <p className="organizer-space-banner" role="note">
+                This event is archived. Scanning, tickets and roster changes are off; records and
+                the export stay available. Restore it under Settings to make changes.
+              </p>
+            )}
             {loadedEvent !== active.id ? (
               <p role="status">Loading roster…</p>
             ) : (
@@ -713,24 +797,30 @@ export default function Workspace() {
                       >
                         <ArrowLeft aria-hidden="true" /> Back to attendees
                       </button>
-                      <AttendeeDetails
-                        key={`details-${person.id}`}
-                        db={db}
-                        eventId={active.id}
-                        person={person}
-                        onSaved={updatePerson}
-                        onLockChange={setDetailsLocked}
-                      />
-                      <AdmissionReview
-                        key={person.id}
-                        db={db}
-                        eventId={active.id}
-                        attendeeId={person.id}
-                        onLockChange={setDoorLocked}
-                      />
+                      {!archived && (
+                        <AttendeeDetails
+                          key={`details-${person.id}`}
+                          db={db}
+                          eventId={active.id}
+                          person={person}
+                          onSaved={updatePerson}
+                          onLockChange={setDetailsLocked}
+                        />
+                      )}
+                      {!archived && (
+                        <AdmissionReview
+                          key={person.id}
+                          db={db}
+                          eventId={active.id}
+                          attendeeId={person.id}
+                          onLockChange={setDoorLocked}
+                        />
+                      )}
                       <div className="live-grid attendee-grid">
                         <section className="organizer-space-card">
-                          {person.withdrawn_at ? (
+                          {archived ? (
+                            <p>This event is archived. Tickets cannot be issued or sent.</p>
+                          ) : person.withdrawn_at ? (
                             <p>
                               Withdrawn attendees have no ticket. Restore {person.name} below to
                               issue a new one.
@@ -757,7 +847,7 @@ export default function Workspace() {
                             expanded
                           />
                           <button
-                            disabled={doorLocked || !!person.withdrawn_at}
+                            disabled={doorLocked || !!person.withdrawn_at || archived}
                             onClick={() => setView('reconcile')}
                           >
                             Correct attendance / enter backup roster
@@ -768,14 +858,16 @@ export default function Workspace() {
                           </p>
                         </section>
                       </div>
-                      <AttendeeWithdrawal
-                        key={`withdrawal-${person.id}`}
-                        db={db}
-                        eventId={active.id}
-                        person={person}
-                        onChange={(withdrawn_at) => updatePerson({ id: person.id, withdrawn_at })}
-                        onLockChange={setWithdrawalLocked}
-                      />
+                      {!archived && (
+                        <AttendeeWithdrawal
+                          key={`withdrawal-${person.id}`}
+                          db={db}
+                          eventId={active.id}
+                          person={person}
+                          onChange={(withdrawn_at) => updatePerson({ id: person.id, withdrawn_at })}
+                          onLockChange={setWithdrawalLocked}
+                        />
+                      )}
                     </>
                   ) : (
                     <>
@@ -789,7 +881,7 @@ export default function Workspace() {
                           />
                         </label>
                         <button
-                          disabled={doorLocked}
+                          disabled={doorLocked || archived}
                           onClick={() => {
                             setAdd(!add);
                             setImporting(false);
@@ -799,7 +891,7 @@ export default function Workspace() {
                         </button>
                         <button
                           className="secondary-button"
-                          disabled={doorLocked}
+                          disabled={doorLocked || archived}
                           onClick={() => {
                             setImporting(!importing);
                             setAdd(false);
@@ -808,7 +900,7 @@ export default function Workspace() {
                           Import roster
                         </button>
                       </div>
-                      {add && (
+                      {add && !archived && (
                         <section className="organizer-space-card">
                           <h2>Add an attendee</h2>
                           <form onSubmit={addAttendee}>
@@ -829,7 +921,7 @@ export default function Workspace() {
                           </button>
                         </section>
                       )}
-                      {importing && (
+                      {importing && !archived && (
                         <section className="organizer-space-card">
                           <h2>Import a roster</h2>
                           <p>
@@ -889,16 +981,18 @@ export default function Workspace() {
                           </button>
                         </section>
                       )}
-                      <TicketBatch
-                        key={active.id}
-                        db={db}
-                        eventId={active.id}
-                        eventName={active.name}
-                        eventDate={active.event_date}
-                        venue={active.venue}
-                        roster={activeRoster}
-                        onLockChange={setDoorLocked}
-                      />
+                      {!archived && (
+                        <TicketBatch
+                          key={active.id}
+                          db={db}
+                          eventId={active.id}
+                          eventName={active.name}
+                          eventDate={active.event_date}
+                          venue={active.venue}
+                          roster={activeRoster}
+                          onLockChange={setDoorLocked}
+                        />
+                      )}
                       <section className="organizer-space-card">
                         <h2>Roster</h2>
                         <p>
@@ -925,7 +1019,14 @@ export default function Workspace() {
                   ))}
                 {view === 'team' && (
                   <section className="organizer-space-card">
-                    <VolunteerAccess key={active.id} db={db} eventId={active.id} />
+                    {archived ? (
+                      <p>
+                        This event is archived, so volunteer links are off. Restore it to share new
+                        ones.
+                      </p>
+                    ) : (
+                      <VolunteerAccess key={active.id} db={db} eventId={active.id} />
+                    )}
                   </section>
                 )}
                 {view === 'reconcile' && person && (
@@ -962,6 +1063,14 @@ export default function Workspace() {
                 )}
                 {view === 'settings' && (
                   <>
+                    <EventSettings
+                      key={active.id}
+                      db={db}
+                      event={active}
+                      activeAttendees={activeRoster.length}
+                      onSaved={updateEvent}
+                      onLockChange={setEventLocked}
+                    />
                     <PublicationEditor
                       key={active.id}
                       db={db}
@@ -970,28 +1079,6 @@ export default function Workspace() {
                       eventName={active.name}
                       onLockChange={setDoorLocked}
                     />
-                    <section className="organizer-space-card">
-                      <h2>Saved event details</h2>
-                      <dl className="event-facts">
-                        <div>
-                          <dt>Name</dt>
-                          <dd>{active.name}</dd>
-                        </div>
-                        <div>
-                          <dt>Date</dt>
-                          <dd>{active.event_date}</dd>
-                        </div>
-                        <div>
-                          <dt>Venue</dt>
-                          <dd>{active.venue}</dd>
-                        </div>
-                        <div>
-                          <dt>Attendee limit</dt>
-                          <dd>{active.capacity}</dd>
-                        </div>
-                      </dl>
-                      <p>These details are read-only. Event editing is not available yet.</p>
-                    </section>
                   </>
                 )}
               </>

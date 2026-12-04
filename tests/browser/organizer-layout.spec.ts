@@ -199,7 +199,5 @@ test('focused roster forms retain add and CSV import workflows', async ({ page }
     page.getByRole('button', { name: 'Create volunteer link', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(
-    page.getByText('These details are read-only. Event editing is not available yet.'),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit event details', exact: true })).toBeVisible();
 });

@@ -120,7 +120,7 @@ Not deployed; on branch `claude/jolly-cannon-xu2erm`. Migration `20261206000000_
 
 Rollout: apply the migration before or with the UI. Without it, the card shows "Edit history unavailable" and editing stays disabled; nothing else is affected. The migration only adds objects, so it does not need a scanner pause.
 
-Not included: deleting attendees, editing event details, and matching re-imports against previous roster IDs. Withdrawal is covered below.
+Not included: deleting attendees and matching re-imports against previous roster IDs. Withdrawal and event editing are covered below.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 34 unit/database tests (including the new embedded-PostgreSQL edit test for authorization, replay, conflicts, duplicates, validation, append-only history and linked tickets/attendance) and all 74 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration or physical-device test was performed.
 
@@ -133,3 +133,18 @@ Rollout: apply the migration before deploying the UI. The new workspace reads `w
 Not included: deleting attendees, notifying the family, refunds, and withdrawing someone with attendance (use an attendance correction first if a check-in was a mistake).
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 36 unit/database tests (including the new embedded-PostgreSQL withdrawal test for checked-in refusal, replay, ticket revocation, door list, check-in/ticket/adjustment refusal, batch skip, export, capacity release and restore, roster-ID reuse, append-only history and organization isolation) and all 76 desktop/mobile Chromium journeys passed. The reconciliation upgrade test now applies later migrations after the reconciliation one, in order. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Event editing, archiving and retry-safe creation — December 4, 2026
+
+Not deployed; on branch `claude/jolly-cannon-xu2erm`. Migration `20261208000000_event_management.sql` adds `events.version`, `events.archived_at`, `events.create_request`, the append-only `event_changes` history, and `create_event`, `update_event` and `set_event_archived`.
+
+- **Creating:** the form calls `create_event` with a request ID. If the response is lost, the form locks and offers "Retry saving this event", which returns the event already made instead of a second one. Cancelling after an unconfirmed save reloads the event list.
+- **Editing:** Settings → Event details edits the name, date, venue and attendee limit with an optional note. A stale form is refused and the draft kept, showing what another device saved. The limit cannot go below the attendees on the roster (withdrawn people excluded). Scanners and tickets show changes at their next read. Ticket emails already sent keep the old date.
+- **Archiving:** confirm with an optional note. Active volunteer links are turned off at once. Archived events take no new attendees, tickets, scans, adjustments, reviews, corrections, withdrawals, volunteer links or ticket emails; the database refuses them (`P0004`). Records, attendance history and the closeout export stay available, revoking a ticket stays possible, and interrupted requests can still be cancelled. Archiving is refused while the public event page is Published or Sold out. Archived events move to a collapsed "Archived events" list, and the workspace shows a banner and hides the scanner, roster changes, ticket controls and volunteer links. "Restore event" reopens it; earlier volunteer links stay off.
+- Direct updates to `events` by signed-in users are now refused. The existing column grant remains only so the capacity trigger can lock the row.
+
+Rollout: apply the migration before deploying the UI. Against an unmigrated database the new create form cannot save and Settings shows "Event history unavailable" with editing disabled. The old UI keeps working against the migrated database, including its direct event insert. No scanner pause is needed.
+
+Not included: deleting events, copying an event, changing an event's organization, or automatically changing the public page when archiving.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 37 unit/database tests (including the new embedded-PostgreSQL event test for replayed creation, validation, organization access, audited edits, stale forms, the roster-based limit, direct-update refusal, the public-page check, volunteer link revocation, read-only archives across nine writers, revocation and export after archiving, restore, append-only history and isolation) and all 78 desktop/mobile Chromium journeys passed. Changing an event's details no longer reloads its roster. Browser responses are synthetic. No hosted migration or physical-device test was performed.
