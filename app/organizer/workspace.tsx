@@ -13,6 +13,7 @@ import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
 import AdmissionReview from './admission-review';
+import AdmissionBatch from './admission-batch';
 import AttendeeDetails from './attendee-details';
 import AttendeeWithdrawal from './attendee-withdrawal';
 import EventSettings, { type ManagedEvent } from './event-settings';
@@ -59,8 +60,10 @@ export default function Workspace() {
   const [sharedLocked, setDoorLocked] = useState(false),
     [detailsLocked, setDetailsLocked] = useState(false),
     [withdrawalLocked, setWithdrawalLocked] = useState(false),
-    [eventLocked, setEventLocked] = useState(false);
-  const doorLocked = sharedLocked || detailsLocked || withdrawalLocked || eventLocked;
+    [eventLocked, setEventLocked] = useState(false),
+    [batchLocked, setBatchLocked] = useState(false);
+  const doorLocked =
+    sharedLocked || detailsLocked || withdrawalLocked || eventLocked || batchLocked;
   // A corrected name or roster ID must show in the heading, the roster list and every child view.
   const updatePerson = useCallback((next: Pick<Person, 'id'> & Partial<Person>) => {
     setPerson((current) => (current?.id === next.id ? { ...current, ...next } : current));
@@ -980,6 +983,15 @@ export default function Workspace() {
                             Close import
                           </button>
                         </section>
+                      )}
+                      {!archived && (
+                        <AdmissionBatch
+                          key={`clearance-${active.id}`}
+                          db={db}
+                          eventId={active.id}
+                          roster={activeRoster}
+                          onLockChange={setBatchLocked}
+                        />
                       )}
                       {!archived && (
                         <TicketBatch

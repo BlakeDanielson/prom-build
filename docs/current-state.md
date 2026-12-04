@@ -148,3 +148,13 @@ Rollout: apply the migration before deploying the UI. Against an unmigrated data
 Not included: deleting events, copying an event, changing an event's organization, or automatically changing the public page when archiving.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 37 unit/database tests (including the new embedded-PostgreSQL event test for replayed creation, validation, organization access, audited edits, stale forms, the roster-based limit, direct-update refusal, the public-page check, volunteer link revocation, read-only archives across nine writers, revocation and export after archiving, restore, append-only history and isolation) and all 78 desktop/mobile Chromium journeys passed. Changing an event's details no longer reloads its roster. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Bulk admission clearance — December 4, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261209000000_admission_batches.sql` adds the append-only `admission_batches` table, `admission_reviews.batch_id` and `clear_admission_batch`.
+
+The Attendees tab has an Admission clearance card showing how many people need review, are cleared or are on hold. "Clear several attendees" lists only active people who still need review, with a search box, "Select all shown" and "Clear selection". The organizer must enter a review note and tick "I have verified the required permissions for each selected attendee through our event's process." Saving gives each person their own cleared review with that note. Anyone whose review changed after the list loaded, who was put on hold or cleared elsewhere, or who was withdrawn is skipped and named in the result; nobody's hold is overridden. If the response is lost the card locks the workspace tabs and offers "Retry this same batch", which returns the original result instead of reviewing anyone twice. People on hold must be reviewed individually. Archived events refuse batches (`P0004`).
+
+Not included: holding or resetting several people at once, uploading a list of cleared roster IDs, or showing each person's status in the roster list.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 39 unit/database tests (including the new embedded-PostgreSQL batch test for skips by reason, note trimming, replay and request-ID reuse, check-in after clearance, stale single reviews, validation, organization isolation, append-only history and archived events) and all 80 desktop/mobile Chromium journeys passed. Browser responses are synthetic. The hosted check was a rolled-back transaction; no physical-device test was performed.

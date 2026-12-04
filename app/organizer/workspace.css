@@ -853,3 +853,21 @@
     color: #000 !important;
   }
 }
+.batch-pick-list li {
+  padding: 0;
+}
+.batch-pick-list label {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin: 0 !important;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.batch-pick-list input {
+  width: 20px !important;
+  min-width: 20px;
+  height: 20px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}

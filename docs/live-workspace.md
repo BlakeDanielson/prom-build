@@ -226,3 +226,11 @@ A rolled-back hosted transaction, run as an active organizer, confirmed: an unch
 Security advisors show no new findings: the existing leaked-password-protection warning and the informational no-policy findings for the deliberately RPC-only tables.
 
 The deployed UI predates these features and keeps working: it does not update events, its direct event insert remains allowed, and withdrawn attendees cannot exist until the new UI ships.
+
+## Bulk admission clearance migration — December 4, 2026
+
+Applied through MCP to the same project as `20261204235110_admission_batches`, corresponding to repository file `20261209000000_admission_batches.sql`. Do not replay it. Before applying there were 29 admission reviews, the last at 02:07 on December 4, and the attendee state checksum was `65b757c676b470524aa61fe2f844bedd`.
+
+A rolled-back hosted transaction, run as an active organizer, confirmed: a batch clears people still needing review; a person whose review changed after the expected version is skipped as `changed`; a repeated request returns the stored result as `replayed` without a second review; and a single review loaded before the batch is refused as stale (`40001`). Afterwards there were still 29 reviews and no batches, and the checksum was unchanged. Security advisors show no new findings; `admission_batches` has an organizer select policy.
+
+The migration only adds a table, a nullable `admission_reviews.batch_id` column and a function, so the deployed UI keeps working. The new UI needs the migration: without it the clearance card would report an unconfirmed save.
