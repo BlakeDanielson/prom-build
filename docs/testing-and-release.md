@@ -56,3 +56,7 @@ Follow [branded site rollout](branded-sites-implementation.md#coordinated-hosted
 ## Continuous camera acceptance
 
 The QR browser regression uses actual synthetic QR pixels and one capture stream across cancel, delayed save and next-ticket confirmation. It checks paused decoding, same-code suppression/rearming, current mode, explicit writes and track shutdown on offline, page hidden and session exit. Physical Safari/Android must separately verify permission behavior, camera preview continuity, consecutive tickets and no extra start/next tap after confirmation or cancellation. An unresolved save must still block new scans; refresh/recovery must not discard it.
+
+## Parent texting candidate gates
+
+The full local suite includes new contact/consent, outbox, worker, callback and guardian/organizer browser regressions. These use synthetic provider transport and embedded PostgreSQL. Do not count them as carrier, physical-device, real Auth or separate-connection acceptance. Use [parent-texting progress](parent-texting-progress.md) for configuration, exact candidate ledger, unsupported rollout actions and remaining acceptance. After migrations, rollback must preserve reconciliation, cancellation tombstones, consent/suppression evidence and uncertain-send quarantine. Sender scopes and dispatch switches must be disabled on restore before workers start.

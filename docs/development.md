@@ -36,3 +36,7 @@ See [ticket distribution](ticket-distribution.md) for the optional server-only e
 ## Public school hostname tests
 
 The local Playwright server preloads `tests/fixtures/public-fetch.mjs` to return fictional public RPC responses for two `.schoolstub.test` hosts. Chromium resolves these hosts to the local server. This fixture is loaded only by the test launcher, not the application, and never replaces missing hosted configuration. Real server rendering uses the configured public Supabase connection and `public_site_page` RPC. Public table/role behavior is independently exercised by embedded PostgreSQL tests. Hosted acceptance requires real mapped domains and database reads; local fixtures do not establish it.
+
+## Parent texting candidate
+
+See [parent texting progress](parent-texting-progress.md) for the isolated branch, tested defaults, server-only configuration and remaining gates. `SMS_DISPATCH_ENABLED` and `SMS_VERIFICATION_ENABLED` default false. Provider tests inject transport mocks; do not add real provider credentials to local verification, previews or CI. All new tables are RPC-only; client projections intentionally omit guardian information. Never apply these migrations to the hosted project as part of routine local setup.

@@ -57,3 +57,7 @@ Apply `20261203000000_recovery_export.sql` after the admission migration. Pause 
 Rehearse both races on hosted PostgreSQL using separate connections: original save wins versus recovery cancellation wins. Confirm one saved log or one cancellation, never a late write after cancellation. Also test a lost recovery response, QR revocation after a successful save, revoked operator access, blocked/corrupt session storage and reload while offline. Embedded PostgreSQL tests and mocked browser journeys do not prove multi-connection scheduling.
 
 Export and reconcile a fictional roster containing no-shows, inside and departed attendees; verify operator labels and UTC timestamps. Confirm another organization and volunteers cannot export. Store downloaded real-event reports only in an organizer-approved location. Record exact SHA, migration and hosted/device evidence in the live workspace before launch.
+
+## Parent texting candidate — December 3, 2026
+
+Parent texting is being implemented in an isolated branch with provider mocks and embedded database tests. It remains unavailable in production and is not a readiness checkmark. Before promising it, complete the [candidate launch gates](parent-texting-progress.md): isolated real Auth/RLS/concurrency and scheduler evidence, correct sender/consent/support setup, controlled adult-phone carrier tests, retention/restore rehearsal and exact-commit rollout. Development authorization does not authorize production migration, provider spending or real SMS.
