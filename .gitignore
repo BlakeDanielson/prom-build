@@ -12,3 +12,7 @@ test-results/
 !.env.example
 
 supabase/.temp/
+
+# Local worktrees and private archives are separate repositories.
+.worktrees/
+private-backup/

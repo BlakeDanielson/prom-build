@@ -92,3 +92,7 @@ The separate fictional 20-person SSS event is prepared: roster imported, 18 clea
 The rehearsal exposed small form text and a trailing blank print page. The follow-up puts mobile roster actions below search so labels remain readable, uses 16px organizer/scanner fields (including readonly links) and page breaks only between ticket sections. Local PDF coverage checks 1, 2 and 20 tickets, Letter/A4 and hidden sharing controls. Physical Safari focus/zoom and native print retests remain required after deployment. No database or attendance behavior changes.
 
 Verification: Node 22 typecheck, production build, all 27 unit/database tests and all 66 desktop/mobile Chromium journeys passed. Browser responses and camera sources are synthetic. Changes are locally verified; production release evidence is recorded separately.
+
+## Work backup — December 4, 2026
+
+See [backup and restore](backup-and-restore.md) for the public/private archive split, unpublished branches, restore instructions and the required end-of-session backup check. This documentation change does not change hosted behavior or add test evidence.
