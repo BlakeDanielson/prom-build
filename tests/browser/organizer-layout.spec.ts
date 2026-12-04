@@ -24,7 +24,16 @@ test('organizer navigation keeps setup out of scanning and preserves pending att
  await page.screenshot({path:test.info().outputPath('overview.png'),fullPage:true});
  await expect(page.getByRole('button',{name:'Save attendee',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Start camera',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Attendees',exact:true}).click();await page.getByRole('button',{name:'View Layout Guest',exact:true}).click();
+ await page.getByRole('button',{name:'Attendees',exact:true}).click();
+ if(page.viewportSize()!.width<=700){
+  const searchBox=await page.getByLabel('Search attendees',{exact:true}).boundingBox();
+  for(const name of ['Add attendee','Import roster']){
+   const button=await page.getByRole('button',{name,exact:true}).boundingBox();
+   expect(button!.y).toBeGreaterThanOrEqual(searchBox!.y+searchBox!.height);
+   expect(button!.width).toBeGreaterThan(120);
+  }
+ }
+ await page.getByRole('button',{name:'View Layout Guest',exact:true}).click();
  await expect(page.getByRole('heading',{name:'QR tickets',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Attendance history',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Issue QR ticket',exact:true})).toBeVisible();
  await page.screenshot({path:test.info().outputPath('attendee.png'),fullPage:true});
