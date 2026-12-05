@@ -871,3 +871,45 @@
   min-height: 0 !important;
   margin: 0 !important;
 }
+.team-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.team-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 18px;
+  border-bottom: 1px solid var(--live-line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.team-list li > div:first-child {
+  flex: 1;
+  min-width: 200px;
+}
+.team-list span {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+  color: var(--live-muted);
+}
+.team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.team-confirm,
+.team-list textarea {
+  flex-basis: 100%;
+}
+.team-invite {
+  margin-top: 20px;
+}
+.history-list {
+  padding-left: 18px;
+  color: var(--live-muted);
+  font-size: 14px;
+}

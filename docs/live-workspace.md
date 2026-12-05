@@ -4,7 +4,7 @@ The user authorized beginning implementation on November 29, 2026, superseding t
 
 ## Implemented
 
-`/organizer` is separate from the synthetic demo at `/`. It uses Supabase Auth password sign-in for pre-provisioned accounts, organization membership, saved events and attendee records. There is no service-role key in the app. Every database operation runs with the signed-in user's token and is checked by row-level security. Memberships can only be provisioned by an administrator, and revocation is checked on each database request. Organizers use accounts; volunteers use individually named, expiring event-specific bearer passes. Volunteers must not be provisioned as organizers.
+`/organizer` is separate from the synthetic demo at `/`. It uses Supabase Auth password sign-in, self-service sign-up and password reset, organization membership, saved events and attendee records. There is no service-role key in the app. Every database operation runs with the signed-in user's token and is checked by row-level security. Memberships are created only by the audited organization functions (creating an organization or accepting an email-bound invitation) or by an administrator, and revocation is checked on each database request. Organizers use accounts; volunteers use individually named, expiring event-specific bearer passes. Volunteers must not be provisioned as organizers.
 
 Event capacity is 1–200. A database trigger locks the event before admitting another roster row. Duplicate organizer roster IDs are rejected per event. Roster creation records neither consent nor admission eligibility. Attendee editing/deletion and membership management are not exposed to clients. Event name is the only update-granted event column; ownership and capacity cannot be reassigned by a client.
 
@@ -13,8 +13,8 @@ Event capacity is 1–200. A database trigger locks the event before admitting a
 1. Create a dedicated Nightlight Supabase project after accepting its cost quote. Do not use another application's database.
 2. Apply all checked-in `supabase/migrations/*.sql` in timestamp order to a new environment, then run Supabase security advisors. Existing environments must apply only pending migrations; do not replay migrations blindly.
 3. Configure the two public environment variables documented in `.env.example` in Vercel, then rebuild. With credentials missing, the workspace fails closed to a setup message.
-4. Disable public signup in Auth. Provision the first organizer through Supabase's supported invitation/password setup flow. The account holder sets their own password. Do not put a password in SQL, source control or chat.
-5. As an administrator, create an organization and add the invited user's UUID to `memberships` with role `organizer`. Never authorize using user-editable metadata. Accounts without active membership have no event access.
+4. In Auth, keep email confirmation on, set a custom SMTP sender and add `/organizer` on the app origin to the redirect URLs. Allow sign-up to let organizers register themselves (December 5 accounts release); otherwise provision organizers through Supabase's invitation flow. The account holder sets their own password. Do not put a password in SQL, source control or chat.
+5. Organizers create their organization in the app and invite co-organizers by email. An administrator can still create an organization and add a user's UUID to `memberships` with role `organizer` and `manager` true. Never authorize using user-editable metadata. Accounts without active membership have no event access.
 6. Verify the hosted Auth and REST flows with two synthetic organizations, including revocation. Finish a desktop/mobile save → reload → sign out → sign in exercise before entering real records.
 
 ## Verification and limits

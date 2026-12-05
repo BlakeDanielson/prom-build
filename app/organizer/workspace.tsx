@@ -2,6 +2,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
+import { readAuthRedirect, redirectMessage } from '@/lib/live/account';
+import { ChoosePassword, PasswordForm, SignInCard } from './account';
 import { validateEvent } from '@/lib/live/validation';
 import { parseRosterCsv, previewRosterImport, type RosterEntry } from '@/lib/live/roster-import';
 import SchoolstubMark from '../schoolstub-mark';
@@ -17,6 +19,8 @@ import AdmissionBatch from './admission-batch';
 import AttendeeDetails from './attendee-details';
 import AttendeeWithdrawal from './attendee-withdrawal';
 import EventSettings, { type ManagedEvent } from './event-settings';
+import OrganizationSetup, { type CreatedOrganization } from './organization-setup';
+import Organizers, { MyInvitations } from './organizers';
 import AttendanceReconciliation from './attendance-reconciliation';
 import AttendanceHistory from './attendance-history';
 import AttendanceExport from './attendance-export';
@@ -27,7 +31,16 @@ type Organization = { id: string; name: string };
 type Event = ManagedEvent;
 type Person = { id: string; external_id: string; name: string; withdrawn_at: string | null };
 export default function Workspace() {
+  // Read the email-link result before the auth client consumes and clears it.
+  const [redirect] = useState(() =>
+    typeof window === 'undefined'
+      ? null
+      : readAuthRedirect(window.location.hash, window.location.search),
+  );
   const [db] = useState(workspaceClient);
+  const [choosing, setChoosing] = useState<'recovery' | 'invite' | null>(() =>
+    redirect?.kind === 'recovery' || redirect?.kind === 'invite' ? redirect.kind : null,
+  );
   const [user, setUser] = useState<User | null>(null);
   const identity = useRef<string | null>(null);
   const [loadedUser, setLoadedUser] = useState<string | null>(null);
@@ -61,9 +74,19 @@ export default function Workspace() {
     [detailsLocked, setDetailsLocked] = useState(false),
     [withdrawalLocked, setWithdrawalLocked] = useState(false),
     [eventLocked, setEventLocked] = useState(false),
-    [batchLocked, setBatchLocked] = useState(false);
+    [batchLocked, setBatchLocked] = useState(false),
+    [orgLocked, setOrgLocked] = useState(false),
+    [teamLocked, setTeamLocked] = useState(false),
+    // Bumped to reload organizations and events after joining or leaving one.
+    [reloadKey, setReloadKey] = useState(0);
   const doorLocked =
-    sharedLocked || detailsLocked || withdrawalLocked || eventLocked || batchLocked;
+    sharedLocked ||
+    detailsLocked ||
+    withdrawalLocked ||
+    eventLocked ||
+    batchLocked ||
+    orgLocked ||
+    teamLocked;
   // A corrected name or roster ID must show in the heading, the roster list and every child view.
   const updatePerson = useCallback((next: Pick<Person, 'id'> & Partial<Person>) => {
     setPerson((current) => (current?.id === next.id ? { ...current, ...next } : current));
@@ -124,6 +147,14 @@ export default function Workspace() {
     setNotice('');
   }
 
+  const linkHandled = useRef(false);
+  useEffect(() => {
+    // An error link leaves its code in the address; remove it so a reload does not repeat it.
+    if (redirect?.kind !== 'error') return;
+    const url = new URL(window.location.href);
+    for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, [redirect]);
   useEffect(() => {
     if (!db) return;
     let alive = true;
@@ -141,8 +172,15 @@ export default function Workspace() {
           setNotice('Could not verify your sign-in. Please try again.');
         }
       });
-    const { data } = db.auth.onAuthStateChange((_event, session) => {
+    const { data } = db.auth.onAuthStateChange((event, session) => {
       if (!alive) return;
+      if (event === 'PASSWORD_RECOVERY') setChoosing('recovery');
+      if (event === 'INITIAL_SESSION' && session && redirect && !linkHandled.current) {
+        linkHandled.current = true;
+        if (redirect.kind === 'signup') setNotice('Email confirmed. You are signed in.');
+        else if (redirect.kind === 'error')
+          setNotice('That email link has expired or was already used. You are still signed in.');
+      }
       setUser(session?.user ?? null);
       if (identity.current !== (session?.user.id ?? null)) {
         identity.current = session?.user.id ?? null;
@@ -162,7 +200,7 @@ export default function Workspace() {
       alive = false;
       data.subscription.unsubscribe();
     };
-  }, [db]);
+  }, [db, redirect]);
 
   useEffect(() => {
     if (!db || !user) return;
@@ -214,7 +252,7 @@ export default function Workspace() {
     return () => {
       alive = false;
     };
-  }, [db, user?.id]);
+  }, [db, user?.id, reloadKey]);
 
   // Reload the roster only when a different event is opened, not when its details change.
   const activeId = active?.id;
@@ -245,53 +283,6 @@ export default function Workspace() {
     };
   }, [db, activeId]);
 
-  async function signIn(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!db || busy) return;
-    const form = new FormData(e.currentTarget);
-    setBusy(true);
-    setNotice('');
-    try {
-      const { error } = await db.auth.signInWithPassword({
-        email: String(form.get('email')).trim(),
-        password: String(form.get('password')),
-      });
-      if (error)
-        setNotice('Sign-in failed. Check your email and password, or contact your organizer.');
-    } catch {
-      setNotice('Unable to connect. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function savePassword(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!db || !user || busy) return;
-    const element = e.currentTarget,
-      form = new FormData(element);
-    const password = String(form.get('newPassword'));
-    if (password.length < 12 || password !== form.get('confirmPassword')) {
-      setNotice('Use at least 12 characters and enter the same password twice.');
-      return;
-    }
-    setBusy(true);
-    setNotice('');
-    try {
-      const { error } = await db.auth.updateUser({ password });
-      if (error)
-        setNotice(
-          'Password could not be saved. Try a stronger password or request a fresh invitation.',
-        );
-      else {
-        element.reset();
-        setNotice('Password saved. You can use your email and password to sign in next time.');
-      }
-    } catch {
-      setNotice('Connection interrupted. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
   async function createEvent(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db || busy) return;
@@ -458,6 +449,26 @@ export default function Workspace() {
       setBusy(false);
     }
   }
+  function joined(org: { id: string; name: string }) {
+    setReloadKey((key) => key + 1);
+    setNotice(`You joined ${org.name}. Its events are listed below.`);
+  }
+  function left() {
+    setTeamLocked(false);
+    setActive(null);
+    setPerson(null);
+    setView('overview');
+    setReloadKey((key) => key + 1);
+  }
+  const teamOrganization =
+    organizations.find((o) => o.id === organizationId) ??
+    (organizations.length === 1 ? organizations[0] : undefined);
+  function organizationCreated(org: CreatedOrganization) {
+    setOrganizations((list) => (list.some((o) => o.id === org.id) ? list : [...list, org]));
+    setOrganizationId(org.id);
+    setCreate(true);
+    setNotice(`${org.name} is ready. Create your first event below.`);
+  }
   async function signOut() {
     if (!db) return;
     const { error } = await db.auth.signOut();
@@ -498,29 +509,15 @@ export default function Workspace() {
             <>
               <details>
                 <summary>Set or change your password</summary>
-                <form onSubmit={savePassword}>
-                  <label>
-                    New password
-                    <input
-                      name="newPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={12}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Confirm new password
-                    <input
-                      name="confirmPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={12}
-                      required
-                    />
-                  </label>
-                  <button disabled={busy}>Save password</button>
-                </form>
+                <PasswordForm
+                  db={db!}
+                  disabled={busy}
+                  onSaved={() =>
+                    setNotice(
+                      'Password saved. Use your email and new password to sign in next time.',
+                    )
+                  }
+                />
               </details>
               <button disabled={busy || doorLocked} onClick={signOut}>
                 Sign out
@@ -551,22 +548,25 @@ export default function Workspace() {
       ) : !ready ? (
         <p role="status">Checking your sign-in…</p>
       ) : !user ? (
-        <section className="organizer-space-card signin-card">
-          <h1>Welcome, organizers.</h1>
-          <p>Sign in to prepare your event and manage attendance. Access is by invitation.</p>
-          <form onSubmit={signIn}>
-            <label>
-              Email
-              <input name="email" type="email" autoComplete="username" required />
-            </label>
-            <label>
-              Password
-              <input name="password" type="password" autoComplete="current-password" required />
-            </label>
-            <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          </form>
-          <p>Need access or a password reset? Contact your organizer.</p>
-        </section>
+        <SignInCard
+          db={db}
+          initialMode={redirect?.kind === 'error' ? 'reset' : 'signin'}
+          initialMessage={redirect?.kind === 'error' ? redirectMessage(redirect.code) : ''}
+        />
+      ) : choosing ? (
+        <ChoosePassword
+          db={db}
+          reason={choosing}
+          email={user.email}
+          onDone={(saved) => {
+            setChoosing(null);
+            setNotice(
+              saved
+                ? 'Password saved. Use your email and new password to sign in next time.'
+                : 'You can set a password later from Account.',
+            );
+          }}
+        />
       ) : loadedUser !== user.id ? (
         <p role="status">Loading your workspace… If this persists, reload to retry.</p>
       ) : contextDenied ? (
@@ -582,24 +582,31 @@ export default function Workspace() {
         <section className="event-picker">
           <div className="live-heading">
             <div>
-              <h1>Your events</h1>
-              <p>Choose an event to get started.</p>
+              <h1>{organizations.length ? 'Your events' : 'Welcome to Schoolstub'}</h1>
+              <p>
+                {organizations.length
+                  ? 'Choose an event to get started.'
+                  : 'Set up your school or group to create your first event.'}
+              </p>
             </div>
             {organizations.length > 0 && (
               <button onClick={() => setCreate(!create)}>Create event</button>
             )}
           </div>
-          <label>
-            School or group
-            <select value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
-              <option value="">All your organizations</option>
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <MyInvitations db={db} onJoined={joined} />
+          {organizations.length > 0 && (
+            <label>
+              School or group
+              <select value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
+                <option value="">All your organizations</option>
+                {organizations.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="event-list">
             {events
               .filter((event) => !organizationId || event.organization_id === organizationId)
@@ -620,9 +627,15 @@ export default function Workspace() {
               </div>
             </details>
           )}
-          {!events.length && <p>No events saved yet.</p>}
+          {!events.length && organizations.length > 0 && <p>No events saved yet.</p>}
           {!organizations.length && (
-            <p>Your account has no organization access. Ask your organizer to add you.</p>
+            <OrganizationSetup
+              db={db}
+              email={user.email}
+              first
+              onCreated={organizationCreated}
+              onLockChange={setOrgLocked}
+            />
           )}
           {create && (
             <section className="organizer-space-card">
@@ -695,6 +708,31 @@ export default function Workspace() {
                 Cancel
               </button>
             </section>
+          )}
+          {teamOrganization && !create && (
+            <details>
+              <summary>Organizers for {teamOrganization.name}</summary>
+              <Organizers
+                key={teamOrganization.id}
+                db={db}
+                organizationId={teamOrganization.id}
+                organizationName={teamOrganization.name}
+                userId={user.id}
+                onLeft={left}
+                onLockChange={setTeamLocked}
+              />
+            </details>
+          )}
+          {organizations.length > 0 && !create && (
+            <details>
+              <summary>Add another school or group</summary>
+              <OrganizationSetup
+                db={db}
+                first={false}
+                onCreated={organizationCreated}
+                onLockChange={setOrgLocked}
+              />
+            </details>
           )}
         </section>
       ) : scanner ? (
@@ -1029,6 +1067,20 @@ export default function Workspace() {
                       </section>
                     </>
                   ))}
+                {view === 'team' && (
+                  <Organizers
+                    key={active.organization_id}
+                    db={db}
+                    organizationId={active.organization_id}
+                    organizationName={
+                      organizations.find((o) => o.id === active.organization_id)?.name ??
+                      'this organization'
+                    }
+                    userId={user.id}
+                    onLeft={left}
+                    onLockChange={setTeamLocked}
+                  />
+                )}
                 {view === 'team' && (
                   <section className="organizer-space-card">
                     {archived ? (
