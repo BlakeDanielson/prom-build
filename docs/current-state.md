@@ -180,7 +180,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Event lead assignment — December 5, 2026
 
-UI not deployed. Migration `20261212000000_event_leads.sql` is **not** applied to the hosted database.
+UI not deployed. Migration `20261212000000_event_leads.sql` is applied to the hosted database (December 5, 2026; see [live workspace](live-workspace.md#event-lead-and-attendee-email-migrations--december-5-2026)).
 
 - **Team tab → "Event leads for …":** lists the organization's active organizers with "Event lead" or "Not a lead", names the current leads, and warns when an event has none. Managers choose "Make lead" or "Remove lead" and confirm in a short prompt that says what a lead can do. An unanswered save keeps the change pending with "Retry this same change"; assigning or removing twice is safe, so the retry cannot double-apply. Other team and attendee changes wait while a save is unresolved. Organizers who do not manage see the leads and "Ask a manager to add or remove a lead." The last 20 lead changes are listed under "Event lead history".
 - **Database:** `event_leads(p_event)` (any active organizer of the event's organization) and `set_event_lead(p_event, p_user, p_lead)` (managers only), with `saved`/`unchanged` outcomes. Only active organizers of that organization can be leads. Changes lock the organization row like other team changes, and every change is appended to `event_lead_changes` (who, whom, when, why). Lead rows and history are not readable directly.
@@ -194,7 +194,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Roster import with column mapping and attendee email — December 5, 2026
 
-UI and migration not deployed. Migration `20261213000000_attendee_email.sql` is not applied to the hosted database.
+UI not deployed. Migration `20261213000000_attendee_email.sql` is applied to the hosted database (December 5, 2026).
 
 - **Import:** "Import roster" now takes a CSV file (or pasted text) from any spreadsheet or school system. The organizer sees each column with sample values, confirms the suggested Roster ID, Name (or First plus Last name) and optional Contact email columns, then reviews a preview showing new, already saved and skipped rows and every problem with its spreadsheet row number. Semicolon and tab files, BOM, CRLF, blank rows, duplicate headers, UTF-16 and older Windows exports are handled; workbooks are refused with advice. The old `external_id,name` format skips the column step. See [live workspace](live-workspace.md#csv-column-mapping-and-attendee-email--december-5-2026).
 - **Attendee email:** an optional, organizer-only contact email, set by import, Add attendee or "Edit name, roster ID or email" (audited in the edit history). Re-imports never change a saved attendee; a different email in the file is reported. Ticket email prefills the recipient from it and still needs explicit confirmation. It is labelled as an address an organizer entered, not a verified guardian contact; there is no SMS, messaging consent or automatic sending. It is not in door, scanner, mobile-ticket or problem-report data, nor in the closeout CSV.
@@ -203,4 +203,4 @@ Not included: bulk ticket email (next), choosing a header row below title rows, 
 
 Local verification on Node 22: formatting, lint (0 errors, 31 existing warnings), typecheck, build, all 54 unit/database tests (including new parser/mapping tests for odd and hostile files and a new embedded-PostgreSQL email test for validation, audit history, replay, stale forms, isolation, archived events and absence from door, ticket, mobile, batch and export responses) and all 102 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
 
-After merging event lead assignment and roster column mapping into one branch, the combined tree passed formatting, lint (0 errors), typecheck, build, all 56 unit/database tests (the migrations apply in order on embedded PostgreSQL) and all 108 desktop/mobile Chromium journeys. Apply `20261212000000_event_leads.sql`, then `20261213000000_attendee_email.sql`, before deploying this UI.
+After merging event lead assignment and roster column mapping into one branch, the combined tree passed formatting, lint (0 errors), typecheck, build, all 56 unit/database tests (the migrations apply in order on embedded PostgreSQL) and all 108 desktop/mobile Chromium journeys. Both migrations were then applied to the hosted database in that order and checked with a rolled-back transaction; the UI is not yet deployed.

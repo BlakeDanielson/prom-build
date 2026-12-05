@@ -245,17 +245,23 @@ Security advisors add only informational no-policy findings for `organizer_invit
 
 Hosted Auth still needs the dashboard settings listed in the current-state document (sign-up allowed, email confirmation on, custom SMTP, `/organizer` redirect URL) before reset, confirmation and self-service sign-up work for real users. The deployed UI predates these features and keeps working.
 
-## Pending migrations
+## Event lead and attendee email migrations — December 5, 2026
 
-Apply in this order, both before deploying the current UI: `20261212000000_event_leads.sql`, then `20261213000000_attendee_email.sql`. Neither needs a scanner pause. The sections below give the checks for each.
+Applied to the hosted project in order as `20261205012504_event_leads` and `20261205012939_attendee_email` (MCP-applied versions differ from the repository file names; do not replay the files). Neither needed a scanner pause. The deployed UI predates both and keeps working: its `edit_attendee` calls match the new function's defaults, and it never reads `attendees.email`.
 
-## Event lead assignment migration — pending
+Before applying: 2 `event_leads` rows, both held by active organizers (so the stale-lead cleanup removed nothing); 1 active manager; 9 events (none archived); 35 attendees; 0 attendee changes; 27 active tickets; 17 attendance log rows; `edit_attendee` had the seven-argument signature the email migration drops.
 
-`20261212000000_event_leads.sql` is in the repository only; it has not been applied to the hosted project. It adds `event_lead_changes`, `event_leads`/`set_event_lead`, a `refuse_archived` trigger on `event_leads` and a trigger that ends lead rows when a membership is deactivated, and deletes lead rows whose holder is no longer an active organizer (recording each in history). Before applying, record the current `event_leads` rows and active memberships; afterward, confirm the leads shown on the Team tab match. Expect an informational no-policy advisor finding for `event_lead_changes`, which is reachable only through the functions.
+A rolled-back check as the organization's manager on a real event then confirmed: the Event leads view lists the organizers and manager status; assigning a lead saves, repeating it is `unchanged`, removing it saves, and both changes appear in history; `event_lead_changes` is not readable directly; an email edit normalizes `' Fictional.Parent@Example.TEST '` to `fictional.parent@example.test`; an older client's call without email arguments keeps the saved email; an invalid address is refused with 22023; and `anon` can neither run `set_event_lead` or `edit_attendee` nor select `attendees.email`. The check ended with `HOSTED_LEAD_EMAIL_CHECKS_PASSED` and rolled back.
+
+Afterward every count and the membership and attendee checksums matched the before state, no attendee has an email, `event_lead_changes` is empty, and only the nine-argument `edit_attendee` exists. Security advisors show only the informational no-policy findings (now including `event_lead_changes`, reachable only through the functions) and the existing Auth warning that leaked-password protection is off. No browser, real email or physical-device test was run against hosted.
+
+## Event lead assignment migration
+
+`20261212000000_event_leads.sql` (hosted `20261205012504_event_leads`, applied December 5, 2026) adds `event_lead_changes`, `event_leads`/`set_event_lead`, a `refuse_archived` trigger on `event_leads` and a trigger that ends lead rows when a membership is deactivated, and deletes lead rows whose holder is no longer an active organizer (recording each in history). Before applying, record the current `event_leads` rows and active memberships; afterward, confirm the leads shown on the Team tab match. Expect an informational no-policy advisor finding for `event_lead_changes`, which is reachable only through the functions.
 
 ## CSV column mapping and attendee email — December 5, 2026
 
-Not deployed. Migration `20261213000000_attendee_email.sql` is not applied to the hosted database.
+UI not deployed. Migration `20261213000000_attendee_email.sql` is applied to the hosted database as `20261205012939_attendee_email` (December 5, 2026).
 
 **Reading files** (`lib/live/roster-import.ts`): UTF-8 with or without BOM, UTF-16 ("Unicode text") and older Windows-1252 exports are decoded; Excel/Numbers workbooks are refused with advice to save as CSV. The separator (comma, semicolon or tab) is taken from the header line. CRLF, quoted separators, escaped quotes, quoted line breaks, blank rows, leading blank lines and empty trailing columns are handled; values are trimmed. Limits: 2 MB file, 500,000 characters (raised from 100,000 because school exports carry many extra columns), 100 columns and 1–200 attendee rows. Row numbers in messages are spreadsheet row numbers (header is row 1; blank rows count). Broken quoting stops the read with its row number. Every other problem (blank or over-long ID or name, a roster ID repeated in the file, an email that is not exactly one address, a row with more values than headers) is collected and listed with its row number, and import stays disabled until the file is fixed. Unmapped columns stay in the browser and are never sent. Values are plain text: spreadsheet formula prefixes (`=`, `+`, `-`, `@`) and markup are stored as typed, React renders them as text, and the closeout and paper-roster CSVs escape them again.
 
