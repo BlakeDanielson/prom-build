@@ -181,11 +181,14 @@ test('focused roster forms retain add and CSV import workflows', async ({ page }
     page.getByRole('button', { name: 'View First Fictional', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Import roster', exact: true }).click();
+  await page.getByText('Or paste CSV text', { exact: true }).click();
   await page
     .getByLabel('Roster CSV', { exact: true })
     .fill('external_id,name\nTWO,Second Fictional');
-  await page.getByRole('button', { name: 'Preview import', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirm roster import', exact: true }).click();
+  // The original two-column format skips the column step and goes straight to the preview.
+  await page.getByRole('button', { name: 'Continue with pasted text', exact: true }).click();
+  await expect(page.getByText('1 new · 0 already saved and skipped')).toBeVisible();
+  await page.getByRole('button', { name: 'Import 1 new attendee', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'View Second Fictional', exact: true }),
   ).toBeVisible();

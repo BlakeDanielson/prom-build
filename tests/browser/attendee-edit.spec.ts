@@ -142,7 +142,7 @@ test('organizer corrects a name and roster ID through lost responses, conflicts 
 
   // 1. The save commits but its response is lost. Navigation stays locked until it is settled.
   script = ['commit-then-drop'];
-  await details.getByRole('button', { name: 'Edit name or roster ID' }).click();
+  await details.getByRole('button', { name: 'Edit name, roster ID or email' }).click();
   await details.getByLabel('Name').fill('Fictional Guest');
   await details.getByLabel('Note (optional)').fill('Spelling corrected');
   await page.screenshot({ path: test.info().outputPath('attendee-edit.png'), fullPage: true });
@@ -158,7 +158,7 @@ test('organizer corrects a name and roster ID through lost responses, conflicts 
 
   // 2. Retrying a lost response reuses the same request, so it cannot apply twice.
   script = ['commit-then-drop'];
-  await details.getByRole('button', { name: 'Edit name or roster ID' }).click();
+  await details.getByRole('button', { name: 'Edit name, roster ID or email' }).click();
   await details.getByLabel('Roster ID').fill('EDIT-101');
   await expect(details.getByText(/Roster imports match people by roster ID/)).toBeVisible();
   await details.getByRole('button', { name: 'Save changes' }).click();
@@ -170,7 +170,7 @@ test('organizer corrects a name and roster ID through lost responses, conflicts 
 
   // 3. Another device saves first: the draft is kept and the current values are shown.
   script = ['other-device'];
-  await details.getByRole('button', { name: 'Edit name or roster ID' }).click();
+  await details.getByRole('button', { name: 'Edit name, roster ID or email' }).click();
   await details.getByLabel('Name').fill('Fictional Guest Final');
   await details.getByRole('button', { name: 'Save changes' }).click();
   await expect(
@@ -185,7 +185,7 @@ test('organizer corrects a name and roster ID through lost responses, conflicts 
   expect(requests.at(-1)!.p_expected_version).toBe(3);
 
   // 4. A roster ID already used by someone else is refused in plain words.
-  await details.getByRole('button', { name: 'Edit name or roster ID' }).click();
+  await details.getByRole('button', { name: 'Edit name, roster ID or email' }).click();
   await details.getByLabel('Roster ID').fill('EDIT-002');
   await details.getByRole('button', { name: 'Save changes' }).click();
   await expect(

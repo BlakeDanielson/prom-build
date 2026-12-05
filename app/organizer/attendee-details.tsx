@@ -1,24 +1,30 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { attendeeEmail } from '@/lib/live/roster-import';
 
 type Person = { id: string; external_id: string; name: string };
+type Saved = Person & { email: string | null };
 type Change = {
   version: number;
   previous_name: string;
   previous_external_id: string;
   name: string;
   external_id: string;
+  previous_email: string | null;
+  email: string | null;
   reason: string | null;
   recorded_at: string;
 };
 type Attempt = {
   name: string;
   externalId: string;
+  email: string | null;
   reason: string;
   version: number;
   request: string;
 };
+const label = (p: Saved): Person => ({ id: p.id, name: p.name, external_id: p.external_id });
 
 export default function AttendeeDetails({
   db,
@@ -37,6 +43,9 @@ export default function AttendeeDetails({
     [editing, setEditing] = useState(false),
     [name, setName] = useState(person.name),
     [externalId, setExternalId] = useState(person.external_id),
+    // The contact email is organizer-only and stays in this card; it is never put in the roster.
+    [savedEmail, setSavedEmail] = useState<string | null>(null),
+    [email, setEmail] = useState(''),
     [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false),
     [pending, setPending] = useState<Attempt | null>(null),
@@ -50,12 +59,14 @@ export default function AttendeeDetails({
     const [history, current] = await Promise.all([
       db
         .from('attendee_changes')
-        .select('version,previous_name,previous_external_id,name,external_id,reason,recorded_at')
+        .select(
+          'version,previous_name,previous_external_id,name,external_id,previous_email,email,reason,recorded_at',
+        )
         .eq('attendee_id', person.id)
         .order('version', { ascending: false }),
-      db.from('attendees').select('id,name,external_id').eq('id', person.id),
+      db.from('attendees').select('id,name,external_id,email').eq('id', person.id),
     ]);
-    const saved = (current.data as Person[] | null)?.find((row) => row.id === person.id);
+    const saved = (current.data as Saved[] | null)?.find((row) => row.id === person.id);
     if (history.error || current.error || !saved) throw new Error('unavailable');
     return { history: history.data as Change[], current: saved };
   }, [db, person.id]);
@@ -66,8 +77,9 @@ export default function AttendeeDetails({
       .then(({ history, current }) => {
         if (!alive.current) return;
         setChanges(history);
+        setSavedEmail(current.email);
         if (current.name !== person.name || current.external_id !== person.external_id)
-          onSaved(current);
+          onSaved(label(current));
       })
       .catch(() => {
         if (alive.current) setNotice('Edit history unavailable. Refresh before editing.');
@@ -84,6 +96,7 @@ export default function AttendeeDetails({
   function startEditing() {
     setName(person.name);
     setExternalId(person.external_id);
+    setEmail(savedEmail ?? '');
     setReason('');
     setNotice('');
     setEditing(true);
@@ -108,6 +121,8 @@ export default function AttendeeDetails({
         p_expected_version: attempt.version,
         p_request: attempt.request,
         p_reason: attempt.reason || null,
+        p_email: attempt.email,
+        p_set_email: true,
       });
       if (!alive.current) return;
       if (error) {
@@ -116,15 +131,16 @@ export default function AttendeeDetails({
           const { history, current } = await load();
           if (!alive.current) return;
           setChanges(history);
-          onSaved(current);
+          setSavedEmail(current.email);
+          onSaved(label(current));
           setNotice(
-            `Someone else changed this attendee to "${current.name}" (${current.external_id}). Your edits are still in the form. Review them and save again.`,
+            `Someone else changed this attendee to "${current.name}" (${current.external_id}${current.email ? `, ${current.email}` : ''}). Your edits are still in the form. Review them and save again.`,
           );
         } else if (error.code === '23505')
           setNotice('Another attendee already uses this roster ID. Choose a different one.');
         else if (error.code === '22023')
           setNotice(
-            'Use a name of up to 120 characters, a roster ID of up to 80 characters and a short note.',
+            'Use a name of up to 120 characters, a roster ID of up to 80 characters, one email address (or none) and a short note.',
           );
         else if (error.code === '42501')
           setNotice('You no longer have access to change this attendee.');
@@ -139,8 +155,8 @@ export default function AttendeeDetails({
         setNotice('Nothing changed.');
         return;
       }
-      const updated = { id: person.id, name: data.name, external_id: data.external_id };
-      onSaved(updated);
+      onSaved({ id: person.id, name: data.name, external_id: data.external_id });
+      setSavedEmail(data.email ?? null);
       setEditing(false);
       setNotice('Changes saved. Scanners show them at their next refresh.');
       const { history } = await load().catch(() => ({ history: null }));
@@ -171,7 +187,8 @@ export default function AttendeeDetails({
       const { history, current } = await load();
       if (found.error || !alive.current) throw new Error('unavailable');
       setChanges(history);
-      onSaved(current);
+      setSavedEmail(current.email);
+      onSaved(label(current));
       setPending(null);
       if (found.data) {
         setEditing(false);
@@ -190,9 +207,17 @@ export default function AttendeeDetails({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
+    let normalized: string | null;
+    try {
+      normalized = attendeeEmail(email);
+    } catch (error) {
+      setNotice((error as Error).message);
+      return;
+    }
     void save({
       name: name.trim(),
       externalId: externalId.trim(),
+      email: normalized,
       reason: reason.trim(),
       version,
       request: crypto.randomUUID(),
@@ -225,6 +250,23 @@ export default function AttendeeDetails({
               onChange={(e) => setExternalId(e.target.value)}
             />
           </label>
+          <label>
+            Contact email (optional)
+            <input
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              maxLength={254}
+              autoComplete="off"
+              disabled={busy || !!pending}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <p className="live-note">
+            Only organizers see this email. It is an address you entered, not a verified guardian
+            contact, and saving it does not send anything.
+          </p>
           {idChanged && (
             <p className="live-note">
               Roster imports match people by roster ID. Use the new ID in any CSV you import later,
@@ -279,8 +321,9 @@ export default function AttendeeDetails({
           <p>
             {person.name} · Roster ID {person.external_id}
           </p>
+          {changes !== null && <p>Contact email (organizers only): {savedEmail ?? 'none saved'}</p>}
           <button className="text-button" disabled={changes === null} onClick={startEditing}>
-            Edit name or roster ID
+            Edit name, roster ID or email
           </button>
         </>
       )}
@@ -299,6 +342,12 @@ export default function AttendeeDetails({
                   '; '}
                 {change.previous_external_id !== change.external_id &&
                   `roster ID ${change.previous_external_id} → ${change.external_id}`}
+                {(change.previous_name !== change.name ||
+                  change.previous_external_id !== change.external_id) &&
+                  change.previous_email !== change.email &&
+                  '; '}
+                {change.previous_email !== change.email &&
+                  `email ${change.previous_email ?? '(none)'} → ${change.email ?? '(none)'}`}
                 {change.reason && ` (${change.reason})`}
               </li>
             ))}

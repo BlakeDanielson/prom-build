@@ -5,7 +5,7 @@ import { workspaceClient } from '@/lib/live/client';
 import { readAuthRedirect, redirectMessage } from '@/lib/live/account';
 import { ChoosePassword, PasswordForm, SignInCard } from './account';
 import { validateEvent } from '@/lib/live/validation';
-import { parseRosterCsv, previewRosterImport, type RosterEntry } from '@/lib/live/roster-import';
+import { attendeeEmail } from '@/lib/live/roster-import';
 import SchoolstubMark from '../schoolstub-mark';
 import EventOverview from './event-overview';
 import PublicationEditor from './publication';
@@ -18,6 +18,7 @@ import AdmissionReview from './admission-review';
 import AdmissionBatch from './admission-batch';
 import AttendeeDetails from './attendee-details';
 import AttendeeWithdrawal from './attendee-withdrawal';
+import RosterImport from './roster-import';
 import EventSettings, { type ManagedEvent } from './event-settings';
 import OrganizationSetup, { type CreatedOrganization } from './organization-setup';
 import Organizers, { MyInvitations } from './organizers';
@@ -45,8 +46,6 @@ export default function Workspace() {
   const identity = useRef<string | null>(null);
   const [loadedUser, setLoadedUser] = useState<string | null>(null);
   const [loadedEvent, setLoadedEvent] = useState<string | null>(null);
-  const [csv, setCsv] = useState('');
-  const [preview, setPreview] = useState<RosterEntry[] | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -259,8 +258,6 @@ export default function Workspace() {
   useEffect(() => {
     setRoster([]);
     setLoadedEvent(null);
-    setCsv('');
-    setPreview(null);
     if (!db || !activeId) return;
     let alive = true;
     db.from('attendees')
@@ -363,12 +360,19 @@ export default function Workspace() {
       setNotice('Enter a name and organizer roster ID within the field limits.');
       return;
     }
+    let email: string | null;
+    try {
+      email = attendeeEmail(String(form.get('email') ?? ''));
+    } catch (error) {
+      setNotice((error as Error).message);
+      return;
+    }
     setBusy(true);
     setNotice('');
     try {
       const { data, error } = await db
         .from('attendees')
-        .insert({ event_id: active.id, name, external_id })
+        .insert({ event_id: active.id, name, external_id, ...(email ? { email } : {}) })
         .select('id,name,external_id,withdrawn_at')
         .single();
       if (error) {
@@ -389,62 +393,6 @@ export default function Workspace() {
       setNotice('Attendee saved. This does not record an agreement or grant admission.');
     } catch {
       setNotice('Connection interrupted. Reload and check this roster ID before retrying.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  function reviewCsv() {
-    setNotice('');
-    setPreview(null);
-    try {
-      const entries = parseRosterCsv(csv);
-      previewRosterImport(entries, roster, active!.capacity);
-      setPreview(entries);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not read the CSV.');
-    }
-  }
-  async function importCsv() {
-    if (!db || !active || !preview || busy || loadedEvent !== active.id) return;
-    setBusy(true);
-    setNotice('');
-    try {
-      // Recheck the current roster; the database also locks capacity and rejects collisions atomically.
-      const current = await db
-        .from('attendees')
-        .select('id,name,external_id,withdrawn_at')
-        .eq('event_id', active.id)
-        .order('name');
-      if (current.error) throw new Error('Could not refresh the roster. Nothing was imported.');
-      setRoster(current.data);
-      const plan = previewRosterImport(preview, current.data, active.capacity);
-      if (!plan.additions.length) {
-        setNotice('All these attendees are already saved. Nothing was changed.');
-        setPreview(null);
-        return;
-      }
-      const result = await db
-        .from('attendees')
-        .insert(plan.additions.map((person) => ({ ...person, event_id: active.id })))
-        .select('id,name,external_id,withdrawn_at');
-      if (result.error)
-        throw new Error(
-          'Import was not confirmed. Refresh and preview again to check capacity, duplicate IDs and access.',
-        );
-      setRoster([...current.data, ...result.data]);
-      setPreview(null);
-      setCsv('');
-      setImporting(false);
-      setNotice(
-        `${result.data.length} attendees imported. ${plan.skipped} already saved attendees skipped.`,
-      );
-    } catch (error) {
-      setPreview(null);
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : 'Connection interrupted. Refresh and preview again before retrying.',
-      );
     } finally {
       setBusy(false);
     }
@@ -953,6 +901,17 @@ export default function Workspace() {
                               Attendee name
                               <input name="name" maxLength={120} required />
                             </label>
+                            <label>
+                              Contact email (optional, organizers only, not verified)
+                              <input
+                                name="email"
+                                inputMode="email"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                maxLength={254}
+                                autoComplete="off"
+                              />
+                            </label>
                             <button disabled={busy || loadedEvent !== active.id}>
                               Save attendee
                             </button>
@@ -963,64 +922,19 @@ export default function Workspace() {
                         </section>
                       )}
                       {importing && !archived && (
-                        <section className="organizer-space-card">
-                          <h2>Import a roster</h2>
-                          <p>
-                            Paste CSV exported from a spreadsheet with exactly two headers:{' '}
-                            <code>external_id,name</code>. Existing matching records are skipped;
-                            conflicting IDs must be corrected.
-                          </p>
-                          <label>
-                            Roster CSV
-                            <textarea
-                              rows={6}
-                              maxLength={100000}
-                              disabled={busy}
-                              value={csv}
-                              onChange={(e) => {
-                                setCsv(e.target.value);
-                                setPreview(null);
-                              }}
-                              placeholder={'external_id,name\nTEST-002,Fictional Attendee Two'}
-                            />
-                          </label>
-                          <button
-                            disabled={busy || loadedEvent !== active.id || !csv.trim()}
-                            onClick={reviewCsv}
-                          >
-                            Preview import
-                          </button>
-                          {preview && (
-                            <section aria-label="Import preview">
-                              <h4>Review {preview.length} records</h4>
-                              <p>
-                                Already saved matching records will be skipped. No existing names
-                                will change.
-                              </p>
-                              <ul className="roster-list">
-                                {preview.map((person) => (
-                                  <li key={person.external_id}>
-                                    <strong>{person.name}</strong>
-                                    <span>
-                                      {person.external_id} ·{' '}
-                                      {roster.some(
-                                        (saved) => saved.external_id === person.external_id,
-                                      )
-                                        ? 'Already saved'
-                                        : 'New attendee'}
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                              <button disabled={busy} onClick={importCsv}>
-                                {busy ? 'Importing…' : 'Confirm roster import'}
-                              </button>
-                            </section>
-                          )}
-                          <button className="secondary-button" onClick={() => setImporting(false)}>
-                            Close import
-                          </button>
-                        </section>
+                        <RosterImport
+                          key={active.id}
+                          db={db}
+                          eventId={active.id}
+                          capacity={active.capacity}
+                          ready={loadedEvent === active.id}
+                          onImported={(list, message) => {
+                            setRoster(list);
+                            setImporting(false);
+                            setNotice(message);
+                          }}
+                          onClose={() => setImporting(false)}
+                        />
                       )}
                       {!archived && (
                         <AdmissionBatch

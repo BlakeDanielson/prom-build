@@ -1,0 +1,51 @@
+.roster-import > button,
+.roster-import section > button {
+  margin: 16px 12px 0 0;
+}
+.roster-import details {
+  margin: 16px 0;
+}
+.roster-import summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.roster-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.roster-columns div {
+  border: 1px solid var(--live-line);
+  border-radius: 7px;
+  padding: 10px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roster-columns strong,
+.roster-columns span {
+  display: block;
+  font-size: 13px;
+}
+.roster-columns span {
+  color: var(--live-muted);
+  margin-top: 4px;
+}
+.roster-mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.roster-problems {
+  border: 1px solid #d9a3a3;
+  background: #fff5f5;
+  border-radius: 7px;
+  padding: 12px 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.roster-problems ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}

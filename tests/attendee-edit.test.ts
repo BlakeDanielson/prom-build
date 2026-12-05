@@ -65,6 +65,7 @@ test('organizers correct attendee details with audit, replay safety and conflict
       version: 1,
       name: 'Fictional One',
       external_id: 'TEST-001',
+      email: null,
     });
     const [change] = (await db.query<any>('select * from public.attendee_changes')).rows;
     assert.equal(change.previous_name, 'Fictinal One');

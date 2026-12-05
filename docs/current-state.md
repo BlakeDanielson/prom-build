@@ -177,3 +177,14 @@ Hosted Auth settings this needs (Supabase dashboard; not changed by migrations):
 Not included: changing your email address, deleting accounts, renaming organizations, per-event organizer access, assigning event leads in the app, and single sign-on.
 
 Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 45 unit/database tests (including new embedded-PostgreSQL tests for organization creation, legacy manager backfill, the organization email limit, invitations, joining, declining, cancellation, expiry, manager rules, removal, re-joining, invitation email reservation, limits and isolation, and unit tests for the invitation email route and link handling) and all 98 desktop/mobile Chromium journeys passed. Browser and Auth responses are synthetic; no real email was sent and no physical-device test was performed.
+
+## Roster import with column mapping and attendee email — December 5, 2026
+
+UI and migration not deployed; on branch `claude/csv-column-mapping`. Migration `20261213000000_attendee_email.sql` is not applied to the hosted database.
+
+- **Import:** "Import roster" now takes a CSV file (or pasted text) from any spreadsheet or school system. The organizer sees each column with sample values, confirms the suggested Roster ID, Name (or First plus Last name) and optional Contact email columns, then reviews a preview showing new, already saved and skipped rows and every problem with its spreadsheet row number. Semicolon and tab files, BOM, CRLF, blank rows, duplicate headers, UTF-16 and older Windows exports are handled; workbooks are refused with advice. The old `external_id,name` format skips the column step. See [live workspace](live-workspace.md#csv-column-mapping-and-attendee-email--december-5-2026).
+- **Attendee email:** an optional, organizer-only contact email, set by import, Add attendee or "Edit name, roster ID or email" (audited in the edit history). Re-imports never change a saved attendee; a different email in the file is reported. Ticket email prefills the recipient from it and still needs explicit confirmation. It is labelled as an address an organizer entered, not a verified guardian contact; there is no SMS, messaging consent or automatic sending. It is not in door, scanner, mobile-ticket or problem-report data, nor in the closeout CSV.
+
+Not included: bulk ticket email (next), choosing a header row below title rows, importing .xlsx directly, and updating saved attendees from a file.
+
+Local verification on Node 22: see the commit and delivery report for exact results. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
