@@ -161,7 +161,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Organizer accounts: password reset, sign-up and co-organizer invitations — December 5, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. Migrations `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql`.
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. Migrations `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql` are applied to the hosted database; see the live workspace for evidence.
 
 - **Password reset:** "Forgot your password?" on the sign-in card sends a Supabase reset link back to `/organizer`. The answer is the same whether or not the account exists, and the button waits 60 seconds before another send. The link opens "Choose a new password" before the workspace; "Not now" leaves the organizer signed in. Expired or used links show a plain message and the reset form, and the error is removed from the address. Dashboard invitation links (`type=invite`) also ask for a password first. Rate limits, weak or reused passwords and expired sign-ins have plain messages.
 - **Sign-up:** "Create an organizer account" asks for an email and a 12-character password, then shows "Check your email" with a resend button (60-second wait). Signing in before confirming offers a fresh confirmation link. If public sign-up is turned off in Supabase Auth, the form says new accounts are not open. Families and door volunteers still never need accounts.

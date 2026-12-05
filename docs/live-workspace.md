@@ -234,3 +234,13 @@ Applied through MCP to the same project as `20261204235110_admission_batches`, c
 A rolled-back hosted transaction, run as an active organizer, confirmed: a batch clears people still needing review; a person whose review changed after the expected version is skipped as `changed`; a repeated request returns the stored result as `replayed` without a second review; and a single review loaded before the batch is refused as stale (`40001`). Afterwards there were still 29 reviews and no batches, and the checksum was unchanged. Security advisors show no new findings; `admission_batches` has an organizer select policy.
 
 The migration only adds a table, a nullable `admission_reviews.batch_id` column and a function, so the deployed UI keeps working. The new UI needs the migration: without it the clearance card would report an unconfirmed save.
+
+## Organizer accounts migrations — December 5, 2026
+
+Applied through MCP to the same project as `20261205002933_organization_signup` and `20261205003114_organizer_invites`, corresponding to repository files `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql`. Do not replay them. Before applying: 3 organizations, 2 memberships (1 active), 2 Auth users (1 unconfirmed), no ticket email in the previous 24 hours, last scan December 3 and no active volunteer passes. The attendee state checksum was `65b757c676b470524aa61fe2f844bedd`.
+
+The migration made the one active organizer a manager. A rolled-back hosted transaction, run as that organizer, confirmed: the team view lists them as manager; creating an organization saves, trims the name and replays a repeated request; an invitation lower-cases the address and a second one returns the open invitation; the last manager can neither leave nor lose the manager role (`55000`); an invitation email can be reserved while open and not after cancellation (`55000`); history records create, invite and cancel; the new organization can create an event; and the unconfirmed account cannot create an organization or see invitations, and cannot read another organization's team (`42501`). Afterwards the organization, membership, event and history counts and both the attendee and membership checksums were unchanged.
+
+Security advisors add only informational no-policy findings for `organizer_invites` and `organizer_invite_emails`, which are reachable only through the functions, alongside the existing leaked-password-protection warning.
+
+Hosted Auth still needs the dashboard settings listed in the current-state document (sign-up allowed, email confirmation on, custom SMTP, `/organizer` redirect URL) before reset, confirmation and self-service sign-up work for real users. The deployed UI predates these features and keeps working.
