@@ -22,7 +22,9 @@ export default function TicketDelivery({
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [attempt, setAttempt] = useState<{ recipient: string; requestId: string } | null>(null),
-    [accepted, setAccepted] = useState(false);
+    [accepted, setAccepted] = useState(false),
+    // The organizer-entered contact email, if any. It only prefills; sending still needs the tick.
+    [savedEmail, setSavedEmail] = useState<string | null>(null);
   const working = useRef(false),
     alive = useRef(true);
   useEffect(() => {
@@ -38,6 +40,28 @@ export default function TicketDelivery({
       alive.current = false;
     };
   }, [credential]);
+  useEffect(() => {
+    let current = true;
+    void Promise.resolve(
+      db
+        .from('attendees')
+        .select('email')
+        .eq('id', attendeeId)
+        .eq('event_id', eventId)
+        .maybeSingle(),
+    )
+      .then(({ data, error }) => {
+        const saved = !error && typeof data?.email === 'string' ? data.email : null;
+        if (!current || !saved) return;
+        setSavedEmail(saved);
+        // Never replace something the organizer already typed.
+        setRecipient((typed) => typed || saved);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [db, attendeeId, eventId]);
   useEffect(() => {
     onLockChange?.(busy || !!attempt);
   }, [busy, attempt, onLockChange]);
@@ -140,6 +164,13 @@ export default function TicketDelivery({
               }}
             />
           </label>
+          {savedEmail && (
+            <p className="live-note">
+              {recipient.trim().toLowerCase() === savedEmail
+                ? 'Filled in from the contact email saved for this attendee. It was entered by an organizer and is not verified; check it before sending.'
+                : `The saved contact email is ${savedEmail}. You are sending to a different address.`}
+            </p>
+          )}
           <label className="ticket-consent">
             <input
               type="checkbox"
