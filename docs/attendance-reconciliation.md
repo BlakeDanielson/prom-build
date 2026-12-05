@@ -2,7 +2,7 @@
 
 ## Scope and authority
 
-A designated event lead can correct mistaken attendance or reconcile a numbered paper record. An active organizer membership alone cannot make adjustments. A platform administrator provisions event_leads(event_id, user_id) for the selected event after confirming organizer authority; no client can grant itself this capability. Removing the lead row blocks new adjustments; removing organizer membership also blocks access. Recovery of a prior adjustment remains available to its original active organizer even if lead designation was removed.
+A designated event lead can correct mistaken attendance or reconcile a numbered paper record. An active organizer membership alone cannot make adjustments. A manager of the event's organization assigns and removes leads on the Team tab (`set_event_lead`); only active organizers of that organization can be leads, nobody else can grant the capability, and every change is kept in `event_lead_changes`. Removing a lead blocks new adjustments. Removing an organizer from the organization, or their leaving, removes their lead rights on all its events at once; re-joining does not restore them. Archived events accept no new leads. Recovery of a prior adjustment remains available to its original active organizer even if lead designation was removed.
 
 This workflow repairs history, not actual re-entry. The lead confirms identity, evidence and actual times. Do not erase a legitimate departure to allow someone back inside. Schoolstub does not collect permissions or send notifications in this release.
 
@@ -36,7 +36,7 @@ Download a fresh closeout CSV, compare no-shows/inside/departed totals against p
 
 ## Rollout and rollback
 
-Migration: 20261205000000_attendance_reconciliation.sql. Pause attendance before migration, wait for in-flight requests, apply once after reconciling hosted migration history, deploy matching UI, reload all operator tabs and explicitly provision event leads. The migration backfills current state from original logs without granting any lead automatically.
+Migration: 20261205000000_attendance_reconciliation.sql. Pause attendance before migration, wait for in-flight requests, apply once after reconciling hosted migration history, deploy matching UI, reload all operator tabs and explicitly assign event leads (since `20261212000000_event_leads.sql`, managers do this on the Team tab). The migration backfills current state from original logs without granting any lead automatically.
 
 The migration removes the old one-row-per-attendee/action uniqueness constraint so a repaired mistaken scan can be followed by a legitimate scan. Transactional effective-state checks enforce the allowed transitions. The private projection is updated atomically by the scan trigger or adjustment writer. Direct client writes remain denied.
 

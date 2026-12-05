@@ -242,9 +242,7 @@ test('ordinary organizers cannot correct; blocked storage prevents sending an ad
   test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL);
   await setup(page, false);
   await open(page);
-  await expect(
-    page.getByText('Your account is not a designated lead', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText('Your account is not an event lead', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review adjustment' })).toHaveCount(0);
   await page.route('**/rpc/attendance_review', (r) =>
     r.fulfill({

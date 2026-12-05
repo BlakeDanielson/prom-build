@@ -21,6 +21,7 @@ import AttendeeWithdrawal from './attendee-withdrawal';
 import EventSettings, { type ManagedEvent } from './event-settings';
 import OrganizationSetup, { type CreatedOrganization } from './organization-setup';
 import Organizers, { MyInvitations } from './organizers';
+import EventLeads from './event-leads';
 import AttendanceReconciliation from './attendance-reconciliation';
 import AttendanceHistory from './attendance-history';
 import AttendanceExport from './attendance-export';
@@ -77,6 +78,9 @@ export default function Workspace() {
     [batchLocked, setBatchLocked] = useState(false),
     [orgLocked, setOrgLocked] = useState(false),
     [teamLocked, setTeamLocked] = useState(false),
+    [leadsLocked, setLeadsLocked] = useState(false),
+    // Bumped after a team change so the event lead list reloads.
+    [teamVersion, setTeamVersion] = useState(0),
     // Bumped to reload organizations and events after joining or leaving one.
     [reloadKey, setReloadKey] = useState(0);
   const doorLocked =
@@ -86,7 +90,8 @@ export default function Workspace() {
     eventLocked ||
     batchLocked ||
     orgLocked ||
-    teamLocked;
+    teamLocked ||
+    leadsLocked;
   // A corrected name or roster ID must show in the heading, the roster list and every child view.
   const updatePerson = useCallback((next: Pick<Person, 'id'> & Partial<Person>) => {
     setPerson((current) => (current?.id === next.id ? { ...current, ...next } : current));
@@ -1079,6 +1084,17 @@ export default function Workspace() {
                     userId={user.id}
                     onLeft={left}
                     onLockChange={setTeamLocked}
+                    onChanged={() => setTeamVersion((n) => n + 1)}
+                  />
+                )}
+                {view === 'team' && (
+                  <EventLeads
+                    key={`${active.id}:${teamVersion}`}
+                    db={db}
+                    eventId={active.id}
+                    eventName={active.name}
+                    userId={user.id}
+                    onLockChange={setLeadsLocked}
                   />
                 )}
                 {view === 'team' && (

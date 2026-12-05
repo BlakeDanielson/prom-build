@@ -62,7 +62,8 @@ export default function AttendanceReconciliation({
     [key, setKey] = useState<string | null>(null);
   const [marker, setMarker] = useState<PendingAttendance | null>(null),
     [storageError, setStorageError] = useState(false),
-    [source, setSource] = useState('correction');
+    [source, setSource] = useState('correction'),
+    [leadNames, setLeadNames] = useState<string[] | null>(null);
   const [draft, setDraft] = useState<{
     p_in: string | null;
     p_out: string | null;
@@ -114,6 +115,25 @@ export default function AttendanceReconciliation({
       revision.current++;
     };
   }, [load]);
+  // Name the current leads for organizers who are not one, so they know whom to ask.
+  const canCorrect = review?.can_correct;
+  useEffect(() => {
+    if (canCorrect !== false) return;
+    let current = true;
+    Promise.resolve(db.rpc('event_leads', { p_event: eventId }))
+      .then(({ data, error }) => {
+        if (!current || error || !Array.isArray(data?.organizers)) return;
+        setLeadNames(
+          (data.organizers as { email: string; lead: boolean }[])
+            .filter((o) => o.lead)
+            .map((o) => o.email),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [db, eventId, canCorrect]);
   useEffect(() => {
     onLockChange(busy || !!draft || marker?.action === 'reconcile');
   }, [busy, draft, marker, onLockChange]);
@@ -193,7 +213,9 @@ export default function AttendanceReconciliation({
                 ? 'Admission is not cleared. Resolve this request before updating readiness.'
                 : error?.code === '23505'
                   ? 'This backup roster reference was already used. Resolve this request and inspect history.'
-                  : 'Save not confirmed. Resolve this request before another change.',
+                  : error?.code === '42501'
+                    ? 'You are not an event lead for this event any more. Resolve this request; a manager can assign leads on the Team tab.'
+                    : 'Save not confirmed. Resolve this request before another change.',
         );
         return;
       }
@@ -247,8 +269,8 @@ export default function AttendanceReconciliation({
     <section className="organizer-space-card" aria-label="Attendance reconciliation">
       <h2>Correct attendance or enter a backup roster</h2>
       <p>
-        For the designated event lead. Record what actually happened; this does not authorize
-        re-entry. Original scans remain in history.
+        For this event&apos;s leads, whom a manager assigns on the Team tab. Record what actually
+        happened; this does not authorize re-entry. Original scans remain in history.
       </p>
       <p>
         Printed tickets with QR codes are scanned normally. Use backup roster entry only for arrival
@@ -377,8 +399,10 @@ export default function AttendanceReconciliation({
             </form>
           ) : (
             <p>
-              Your account is not a designated lead for this event. Ask the platform administrator
-              to assign the event lead.
+              Your account is not an event lead for this event.{' '}
+              {leadNames?.length
+                ? `Ask ${leadNames.join(' or ')} to make the change, or ask a manager to make you a lead on the Team tab.`
+                : 'Ask a manager to make you a lead on the Team tab.'}
             </p>
           )}
           <h3>Adjustment history</h3>

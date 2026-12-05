@@ -35,6 +35,7 @@ export default function Organizers({
   userId,
   onLeft,
   onLockChange,
+  onChanged,
 }: {
   db: SupabaseClient;
   organizationId: string;
@@ -42,6 +43,8 @@ export default function Organizers({
   userId: string;
   onLeft: () => void;
   onLockChange: (locked: boolean) => void;
+  /** Called after a membership change so views that depend on the team can reload. */
+  onChanged?: () => void;
 }) {
   const [team, setTeam] = useState<Team | null>(null),
     [failed, setFailed] = useState(false),
@@ -253,6 +256,7 @@ export default function Organizers({
       after?.();
     }
     await refresh();
+    onChanged?.();
   }
 
   if (failed && !team)

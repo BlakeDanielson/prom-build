@@ -244,3 +244,7 @@ The migration made the one active organizer a manager. A rolled-back hosted tran
 Security advisors add only informational no-policy findings for `organizer_invites` and `organizer_invite_emails`, which are reachable only through the functions, alongside the existing leaked-password-protection warning.
 
 Hosted Auth still needs the dashboard settings listed in the current-state document (sign-up allowed, email confirmation on, custom SMTP, `/organizer` redirect URL) before reset, confirmation and self-service sign-up work for real users. The deployed UI predates these features and keeps working.
+
+## Event lead assignment migration — pending
+
+`20261212000000_event_leads.sql` is in the repository only; it has not been applied to the hosted project. It adds `event_lead_changes`, `event_leads`/`set_event_lead`, a `refuse_archived` trigger on `event_leads` and a trigger that ends lead rows when a membership is deactivated, and deletes lead rows whose holder is no longer an active organizer (recording each in history). Before applying, record the current `event_leads` rows and active memberships; afterward, confirm the leads shown on the Team tab match. Expect an informational no-policy advisor finding for `event_lead_changes`, which is reachable only through the functions.
