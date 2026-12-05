@@ -187,4 +187,4 @@ UI and migration not deployed; on branch `claude/csv-column-mapping`. Migration 
 
 Not included: bulk ticket email (next), choosing a header row below title rows, importing .xlsx directly, and updating saved attendees from a file.
 
-Local verification on Node 22: see the commit and delivery report for exact results. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
+Local verification on Node 22: formatting, lint (0 errors, 31 existing warnings), typecheck, build, all 54 unit/database tests (including new parser/mapping tests for odd and hostile files and a new embedded-PostgreSQL email test for validation, audit history, replay, stale forms, isolation, archived events and absence from door, ticket, mobile, batch and export responses) and all 102 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
