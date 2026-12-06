@@ -14,6 +14,13 @@ It covers the real hosted workflow on a MacBook, an iPhone and a Windows PC with
 
 Lost-response recovery (R01–R05 in the [master checklist](../../rehearsal-test-checklist.md)) needs request interception and is not part of tonight.
 
+**Device change during the run (19:50 UTC-07:00): the Windows PC is dropped.** Casey's scanner moves to **Safari on the MacBook** (built-in camera), kept separate from Sally's Chrome so the two never share a sign-in. Wherever a step below says "PC", use Casey's Mac Safari window, with these exceptions:
+- 1.10: check the mobile ticket on the iPhone and Mac Safari only (no Brave).
+- CR-022: open Casey's current link in a **Chrome Incognito** window (separate storage from Sally) and use Chrome DevTools request blocking there; close the Incognito window afterwards.
+- Outage: only the iPhone goes offline; leave the Mac online for Sally and simply don't scan on Casey's window until reconnect.
+- 3.6: open the Sacrificial link in a Safari Private window.
+Pat's steps (0.2–0.5) are finished; nothing else needs a second organizer browser.
+
 ## Rules for the night
 
 1. Fictional data only. Never put QR images, ticket links, volunteer links, passwords or real email addresses in this repository.
