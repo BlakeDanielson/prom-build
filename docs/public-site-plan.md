@@ -72,6 +72,8 @@ Year-free pages such as an after-prom check-in guide, a door volunteer one-pager
 
 Phase 1 was built December 6, 2026 on branch `claude/funny-dirac-a0ujhb`: home, how it works, pilot, privacy and data, and about pages; real workspace screenshots with fictional data; contact form; analytics script; sitemap and sharing image. Local checks are recorded in the site README.
 
+Done December 6: contact form variables set and one test enquiry accepted by the email provider on the preview; Web Analytics switched on.
+
 Before release:
 
 1. Create the hello@schoolstub.com alias and confirm it receives mail.
