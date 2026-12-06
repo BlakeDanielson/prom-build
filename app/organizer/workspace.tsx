@@ -14,6 +14,7 @@ import { ArrowLeft, ScanLine, LayoutDashboard, Users, Activity, Settings } from 
 import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
+import BulkTicketEmail from './bulk-ticket-email';
 import AdmissionReview from './admission-review';
 import AdmissionBatch from './admission-batch';
 import AttendeeDetails from './attendee-details';
@@ -75,6 +76,7 @@ export default function Workspace() {
     [withdrawalLocked, setWithdrawalLocked] = useState(false),
     [eventLocked, setEventLocked] = useState(false),
     [batchLocked, setBatchLocked] = useState(false),
+    [bulkEmailLocked, setBulkEmailLocked] = useState(false),
     [orgLocked, setOrgLocked] = useState(false),
     [teamLocked, setTeamLocked] = useState(false),
     [leadsLocked, setLeadsLocked] = useState(false),
@@ -88,6 +90,7 @@ export default function Workspace() {
     withdrawalLocked ||
     eventLocked ||
     batchLocked ||
+    bulkEmailLocked ||
     orgLocked ||
     teamLocked ||
     leadsLocked;
@@ -960,6 +963,14 @@ export default function Workspace() {
                           venue={active.venue}
                           roster={activeRoster}
                           onLockChange={setDoorLocked}
+                        />
+                      )}
+                      {!archived && (
+                        <BulkTicketEmail
+                          key={`email-${active.id}`}
+                          db={db}
+                          eventId={active.id}
+                          onLockChange={setBulkEmailLocked}
                         />
                       )}
                       <section className="organizer-space-card">

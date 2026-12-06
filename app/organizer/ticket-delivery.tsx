@@ -2,17 +2,37 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ticketEmail, ticketLink } from '@/lib/live/distribution';
+import { postServer, serverAvailable } from '@/lib/live/server-api';
+import { skipLabels } from '@/lib/live/bulk-email';
+
+const refusals: Record<string, string> = {
+  ticket_revoked: 'This ticket was replaced or revoked. Nothing was sent.',
+  withdrawn: 'This attendee was withdrawn. Nothing was sent.',
+  departed: 'This attendee has checked out. Nothing was sent.',
+  archived: 'This event is archived. Nothing was sent.',
+  retry_window_expired:
+    'This email stayed unconfirmed for over 23 hours and cannot be retried safely. Check with the family before sending again.',
+  access: 'You no longer have access to this event.',
+};
+
+/**
+ * Sends one attendee's ticket through the server delivery pipeline. With a credential (a ticket
+ * just issued here) it also shows the private link; without one it emails the attendee's current
+ * recoverable ticket, which the server re-derives.
+ */
 export default function TicketDelivery({
   db,
   eventId,
   attendeeId,
+  ticketId,
   credential,
   onLockChange,
 }: {
   db: SupabaseClient;
   eventId: string;
   attendeeId: string;
-  credential: string;
+  ticketId: string;
+  credential?: string;
   onLockChange?: (locked: boolean) => void;
 }) {
   const [link, setLink] = useState(''),
@@ -21,7 +41,7 @@ export default function TicketDelivery({
     [confirmed, setConfirmed] = useState(false),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
-    [attempt, setAttempt] = useState<{ recipient: string; requestId: string } | null>(null),
+    [attempt, setAttempt] = useState<{ recipient: string; idempotencyKey: string } | null>(null),
     [accepted, setAccepted] = useState(false),
     // The organizer-entered contact email, if any. It only prefills; sending still needs the tick.
     [savedEmail, setSavedEmail] = useState<string | null>(null);
@@ -29,13 +49,10 @@ export default function TicketDelivery({
     alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    setLink(ticketLink(window.location.origin, credential));
-    void fetch('/api/tickets/email', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((v) => {
-        if (alive.current) setAvailable(v.available === true);
-      })
-      .catch(() => {});
+    if (credential) setLink(ticketLink(window.location.origin, credential));
+    void serverAvailable('/api/tickets/email').then((v) => {
+      if (alive.current) setAvailable(v);
+    });
     return () => {
       alive.current = false;
     };
@@ -89,7 +106,7 @@ export default function TicketDelivery({
     try {
       if (!next) {
         if (!confirmed) return;
-        next = { recipient: ticketEmail(recipient), requestId: crypto.randomUUID() };
+        next = { recipient: ticketEmail(recipient), idempotencyKey: crypto.randomUUID() };
       }
     } catch (error) {
       setNotice((error as Error).message);
@@ -100,36 +117,49 @@ export default function TicketDelivery({
     setAttempt(next);
     setNotice('Sending ticket email…');
     try {
-      const { data, error } = await db.auth.getSession();
-      if (error || !data.session) throw new Error();
-      const response = await fetch('/api/tickets/email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${data.session.access_token}`,
-        },
-        body: JSON.stringify({
+      const response = await postServer(
+        db,
+        '/api/tickets/email',
+        {
+          action: 'deliver',
           eventId,
-          attendeeId,
-          credential,
-          recipient: next.recipient,
-          requestId: next.requestId,
           confirmed: true,
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
-      const result = await response.json();
+          item: { attendeeId, ticketId, ...next },
+        },
+        25000,
+      );
       if (!alive.current) return;
-      if (response.ok && result.accepted === true) {
+      const result = response.body.result as
+        { outcome: string; reason?: string; status?: string } | undefined;
+      const stop = (message: string) => {
+        // Definitely not sent: the organizer may change the address and try again.
+        setAttempt(null);
+        setNotice(message);
+      };
+      if (!response.ok || !result) {
+        if (response.body.code === 'uncertain' || response.status >= 500)
+          setNotice(response.body.message ?? 'Email not confirmed. Retry the same email.');
+        else stop(response.body.message ?? 'Email not sent.');
+      } else if (result.outcome === 'skipped')
+        stop(`Email not sent: ${skipLabels[result.reason ?? ''] ?? 'refused'}.`);
+      else if (result.status === 'accepted') {
         setAccepted(true);
         setAttempt(null);
-        setNotice('Email accepted by the provider. Inbox delivery is not confirmed.');
-      } else {
-        setNotice(result.message ?? 'Email not confirmed. Retry the same request.');
-      }
+        setNotice('Email accepted by the email service. Inbox delivery is not confirmed.');
+      } else if (result.status === 'failed')
+        stop('The email service refused this email, so it was not sent. Check the address.');
+      else if (result.status === 'refused')
+        stop(refusals[result.reason ?? ''] ?? 'Email not sent.');
+      else if (result.status === 'paused')
+        setNotice(
+          'The email service’s sending limit was reached. Nothing was sent. Retry this same email later.',
+        );
+      else if (result.status === 'in_progress')
+        setNotice('This email is still being sent. Retry the same email in two minutes.');
+      else setNotice('Email not confirmed. Keep this ticket open and retry the same email.');
     } catch {
       if (alive.current)
-        setNotice('Email not confirmed. Keep this ticket open and retry the same request.');
+        setNotice('Email not confirmed. Keep this ticket open and retry the same email.');
     } finally {
       working.current = false;
       if (alive.current) setBusy(false);
@@ -137,18 +167,27 @@ export default function TicketDelivery({
   }
   return (
     <section className="ticket-delivery" aria-label="Share ticket">
-      <h4>Send to their phone</h4>
-      <p>
-        Share the private mobile ticket link, or email it to an address you have checked with the
-        attendee. Anyone with the link can view this ticket.
-      </p>
-      <button disabled={!link} onClick={() => void copy()}>
-        Copy private ticket link
-      </button>
-      <label>
-        Private mobile ticket link
-        <input readOnly value={link} onFocus={(e) => e.target.select()} />
-      </label>
+      <h4>{credential ? 'Send to their phone' : 'Email this ticket'}</h4>
+      {credential ? (
+        <>
+          <p>
+            Share the private mobile ticket link, or email it to an address you have checked with
+            the attendee. Anyone with the link can view this ticket.
+          </p>
+          <button disabled={!link} onClick={() => void copy()}>
+            Copy private ticket link
+          </button>
+          <label>
+            Private mobile ticket link
+            <input readOnly value={link} onFocus={(e) => e.target.select()} />
+          </label>
+        </>
+      ) : (
+        <p>
+          Email the attendee’s current ticket again. The QR code stays the same; anyone with the
+          emailed link can view this ticket.
+        </p>
+      )}
       {available ? (
         <>
           <label>
@@ -215,7 +254,12 @@ export default function TicketDelivery({
           )}
         </>
       ) : (
-        <p>Email delivery is not configured. Copy the link or print the ticket.</p>
+        <p>
+          Email delivery is not set up on this server.{' '}
+          {credential
+            ? 'Copy the link or print the ticket.'
+            : 'Print or replace the ticket instead.'}
+        </p>
       )}
       {notice && <p role="status">{notice}</p>}
     </section>

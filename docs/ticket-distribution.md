@@ -6,7 +6,7 @@ Merged as PR #11 and deployed at `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. Pri
 
 From Attendees, open **Prepare ticket batch**, then **Generate missing tickets**. The transaction validates the whole selected roster (1–200 distinct attendees), locks attendees in stable order and returns new credentials once. Active tickets and departed attendees are skipped, never silently replaced. Print the batch or save it as PDF, then confirm that the tickets were saved before closing. Each ticket has its attendee name, roster ID, event/date/venue and QR code. Printing does not record delivery or grant clearance.
 
-Open **Share ticket** for an issued batch ticket, or issue/replace a ticket in attendee details. Copy the private mobile link, or confirm one recipient email and send. Email addresses are entered individually in this version; roster CSV remains `external_id,name`. There is no bulk recipient import or automatic mass sending. Existing credentials cannot be recovered from the database. If generation succeeded but its response was lost, retry creates only still-missing tickets; replace any inaccessible issued ticket individually.
+Open **Share ticket** for an issued batch ticket, or issue/replace a ticket in attendee details. Copy the private mobile link, or confirm one recipient email and send. Since December 6, 2026, tickets are issued by the server and can be emailed again later from attendee details or **Email tickets** (bulk email from the saved contact emails, with a preview and one confirmation). Tickets issued earlier cannot be recovered and must be replaced to be emailed. If generation succeeded but its response was lost, retrying the same batch returns the same tickets and creates only missing ones.
 
 For a wrong recipient, stop retrying and replace the ticket. Its old link and QR immediately fail validation. Replacement does not undo attendance or send another message automatically. Printouts, screenshots and emails cannot be remotely erased; door validation rejects revoked credentials.
 
@@ -18,7 +18,7 @@ The mobile page has no login requirement, stores no credential in browser storag
 
 ## Email service
 
-The server-only Next.js route `/api/tickets/email` uses Resend's HTTPS send API. It validates the Supabase bearer session with Auth, checks origin and input, and invokes narrow service-only database functions to recheck active organizer membership and the current ticket. The client cannot forge a provider acknowledgment. The service-role key and provider key never enter client code.
+The server-only Next.js route `/api/tickets/email` is the ticket delivery pipeline (December 6, 2026; see [decisions](decisions.md)). It uses Resend's HTTPS send API. It validates the Supabase bearer session with Auth, checks origin and input, and invokes narrow service-only database functions to recheck active organizer membership and the current ticket. The browser never sends a ticket credential: the server re-derives it from `TICKET_CREDENTIAL_SECRET`. The client cannot forge a provider acknowledgment. The service-role key and provider key never enter client code.
 
 Server environment variables (production only until an isolated staging provider/database exists):
 
@@ -26,12 +26,16 @@ Server environment variables (production only until an isolated staging provider
 - `RESEND_API_KEY`: sending key for the approved Resend account/domain.
 - `TICKET_EMAIL_FROM`: verified sender, for example `Schoolstub <tickets@example.test>` (fictional example).
 - `TICKET_APP_ORIGIN`: canonical HTTPS origin, without a trailing slash, used in emailed links.
+- `TICKET_CREDENTIAL_SECRET` (and optional `TICKET_CREDENTIAL_KEY_VERSION`): derives recoverable ticket credentials; required for issuing and email. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026-not-applied).
 
 Without all required configuration, the UI says email is not configured and the server returns 503 without contacting the provider. Printing and link copying remain available. Do not put real secrets in `.env.example`, commits, chat or browser code. Configure through the hosting provider's secret inputs. Disable email click tracking for bearer links and verify that the provider preserves URL fragments; no analytics/tracking should be added to ticket pages.
 
 Before live sending, verify the sender domain using the provider's DNS instructions, confirm access and billing expectations, and send a fictional ticket to an explicitly authorized test recipient. Confirm the link opens, QR scans, revocation invalidates it and failure handling works. Do not enable an unverified sender or promise inbox delivery from an API acceptance response.
 
 ### Retry and audit behavior
+
+The paragraphs below describe the original single-email receipts (`ticket_emails`), which remain as history. Deliveries since December 6, 2026 use `ticket_deliveries`: the delivery ID is the provider idempotency key, the message is rebuilt identically from saved facts, rate limits pause instead of failing, and an interrupted bulk send resumes from saved records after a reload. The 23-hour retry window and the acceptance-only status still apply.
+
 
 A request UUID is retained while the email result is uncertain. The server records recipient, actor, ticket ID, immutable event/attendee names, creation time and a hash binding the exact request to recipient/credential/sender/origin. No plaintext ticket credential or email body is stored in the database. The provider necessarily receives the recipient and private ticket link.
 
@@ -53,7 +57,7 @@ Local verification: Node 22 typecheck and production build, 22 unit/database tes
 
 ## Pilot email plan
 
-Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Schoolstub domain registration, sender verification and production secrets are configured. An authorized-recipient test of the new sender was reported delivered by Resend; its app-host ticket link resolved correctly.
+Use Resend Free for the first pilot, with sending spread across days to respect the account-wide daily allowance. Checked December 6, 2026 in Resend's documentation: the free plan allows 100 emails a day and 3,000 a month, shared with every other app in the same Resend team, and the API allows about 5 requests a second per team. When the cap is reached Resend answers 429 (`daily_quota_exceeded`); bulk email then pauses and can be resumed the next day with the same saved deliveries. Reserve room for tests and retries; 200 initial messages cannot all be sent in one day on a 100/day allowance. Automatic scheduling and account-wide daily budget controls are not implemented. Schoolstub domain registration, sender verification and production secrets are configured. An authorized-recipient test of the new sender was reported delivered by Resend; its app-host ticket link resolved correctly.
 
 
 ## Initial Nightlight setup — superseded December 2, 2026

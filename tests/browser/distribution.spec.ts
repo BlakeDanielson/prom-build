@@ -7,6 +7,7 @@ const people = [1, 2, 3].map((n) => ({
   name: `Fictional Guest ${n}`,
   external_id: `PRINT-00${n}`,
 }));
+const ticketIds = ['50000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000002'];
 const credential = 'nightlight:v1:' + 'a'.repeat(64),
   second = 'nightlight:v1:' + 'b'.repeat(64);
 async function signIn(page: Page) {
@@ -38,6 +39,12 @@ async function signIn(page: Page) {
 }
 async function workspace(page: Page, extra: (name: string) => unknown, roster = people) {
   await signIn(page);
+  // Issuance goes through the server, which derives recoverable credentials.
+  await page.route('**/api/tickets/issue', async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { available: true } });
+    const body = r.request().postDataJSON();
+    await r.fulfill({ json: extra(body.action === 'batch' ? 'issue_batch' : 'issue_single') });
+  });
   await page.route('**/rest/v1/**', async (r) => {
     const name = new URL(r.request().url()).pathname.split('/').pop()!;
     let data: unknown;
@@ -76,12 +83,12 @@ test('batch creates missing tickets once, protects unsaved codes and prints ever
   let calls = 0;
   await page.route('**/api/tickets/email', (r) => r.fulfill({ json: { available: false } }));
   await workspace(page, (name) => {
-    if (name === 'issue_ticket_batch') {
+    if (name === 'issue_batch') {
       calls++;
       return {
         issued: [
-          { ...people[0], credential },
-          { ...people[1], credential: second },
+          { ...people[0], ticket: ticketIds[0], credential },
+          { ...people[1], ticket: ticketIds[1], credential: second },
         ],
         skipped: [{ id: people[2].id, reason: 'active_ticket' }],
       };
@@ -121,7 +128,9 @@ test('batch creates missing tickets once, protects unsaved codes and prints ever
     .getByRole('button', { name: 'Share ticket for Fictional Guest 1', exact: true })
     .click();
   await expect(
-    page.getByText('Email delivery is not configured. Copy the link or print the ticket.'),
+    page.getByText(
+      'Email delivery is not set up on this server. Copy the link or print the ticket.',
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Copy private ticket link', exact: true }),
@@ -161,9 +170,9 @@ test('single and twenty-ticket PDFs have one sheet per ticket on Letter and A4',
   await workspace(
     page,
     (name) =>
-      name === 'issue_ticket_batch'
+      name === 'issue_batch'
         ? {
-            issued: roster.slice(0, count).map((p) => ({ ...p, credential })),
+            issued: roster.slice(0, count).map((p) => ({ ...p, ticket: ticketIds[0], credential })),
             skipped: roster.slice(count).map((p) => ({ id: p.id, reason: 'active_ticket' })),
           }
         : undefined,
@@ -310,21 +319,34 @@ test('email requires confirmed recipient and preserves request/recipient on an u
       requests.length === 1
         ? {
             status: 502,
-            json: { uncertain: true, message: 'Email not confirmed. Retry the same request.' },
+            json: { code: 'uncertain', message: 'Email not confirmed. Retry the same request.' },
           }
-        : { json: { accepted: true } },
+        : {
+            json: {
+              result: {
+                attendeeId: people[0].id,
+                outcome: 'existing',
+                deliveryId: ticketIds[1],
+                status: 'accepted',
+              },
+            },
+          },
     );
   });
   await workspace(page, (name) =>
-    name === 'issue_ticket'
-      ? { id: 'ticket', credential }
-      : name === 'ticket_emails' && requests.length > 0
+    name === 'issue_single'
+      ? { ticketId: ticketIds[0], credential }
+      : name === 'ticket_deliveries' && requests.length > 0
         ? [
             {
-              id: requests[0].requestId,
+              id: ticketIds[1],
               recipient: 'fictional@example.test',
               created_at: '2026-12-02T23:00:00Z',
               accepted_at: requests.length > 1 ? '2026-12-02T23:00:01Z' : null,
+              status: requests.length > 1 ? 'accepted' : 'uncertain',
+              last_attempt_at: '2026-12-02T23:00:00Z',
+              last_error: null,
+              source: 'organizer_single',
             },
           ]
         : undefined,
@@ -342,11 +364,18 @@ test('email requires confirmed recipient and preserves request/recipient on an u
   await expect(page.getByRole('button', { name: 'Email accepted', exact: true })).toBeDisabled();
   expect(requests.length).toBe(2);
   expect(requests[1]).toEqual(requests[0]);
+  expect(requests[0]).toMatchObject({
+    action: 'deliver',
+    confirmed: true,
+    item: { attendeeId: people[0].id, ticketId: ticketIds[0], recipient: 'fictional@example.test' },
+  });
+  // The browser never sends a ticket credential; the server re-derives it.
+  expect(JSON.stringify(requests[0])).not.toContain('nightlight:v1:');
   await page.getByText('Email attempts', { exact: true }).click();
   await page.getByRole('button', { name: 'Refresh email history', exact: true }).click();
-  await expect(page.getByText(/Provider accepted ·/)).toBeVisible();
+  await expect(page.getByText(/Accepted by the email service ·/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back to attendees', exact: true })).toBeEnabled();
   await expect(
-    page.getByText('Email accepted by the provider. Inbox delivery is not confirmed.'),
+    page.getByText('Email accepted by the email service. Inbox delivery is not confirmed.'),
   ).toBeVisible();
 });

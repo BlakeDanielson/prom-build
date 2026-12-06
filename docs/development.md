@@ -31,7 +31,7 @@ A local change is not a production release. Review the diff, run relevant checks
 
 ## Ticket delivery development
 
-See [ticket distribution](ticket-distribution.md) for the optional server-only email settings. The local suite mocks provider traffic and must never send real emails. Do not configure production email/service-role secrets in CI or preview environments. `/ticket` uses the public Supabase connection; `/api/tickets/email` fails closed without its server configuration.
+See [ticket distribution](ticket-distribution.md) for the optional server-only email settings. The local suite mocks provider traffic and must never send real emails. Do not configure production email/service-role secrets in CI or preview environments. `/ticket` uses the public Supabase connection; `/api/tickets/issue` and `/api/tickets/email` fail closed (setup state) without their server configuration, including `TICKET_CREDENTIAL_SECRET`. For local hosted development, generate a throwaway secret (for example `openssl rand -hex 32`) in `.env.local`; never reuse the production secret.
 
 ## Public school hostname tests
 
