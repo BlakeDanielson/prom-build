@@ -1,6 +1,6 @@
 # Public site plan (schoolstub.com)
 
-December 6, 2026. Phase 1 is built on a branch and not yet merged or released to schoolstub.com; see Status below. The site is described in [public-site/README.md](../public-site/README.md) and [public-site hosting](public-site-hosting.md).
+December 6, 2026. Phase 1 is released to schoolstub.com; see Status below. The site is described in [public-site/README.md](../public-site/README.md) and [public-site hosting](public-site-hosting.md).
 
 ## Decisions from Blake (December 6, 2026)
 
@@ -74,14 +74,9 @@ Phase 1 was built December 6, 2026 on branch `claude/funny-dirac-a0ujhb`: home, 
 
 Done December 6: contact form variables set and one test enquiry accepted by the email provider on the preview; Web Analytics switched on.
 
-Before release:
+Released December 6, 2026 through PR #25; evidence is in [public-site hosting](public-site-hosting.md).
 
-1. Create the hello@schoolstub.com alias and confirm it receives mail.
-1. Set `RESEND_API_KEY`, `CONTACT_FROM` and `CONTACT_TO` on the `schoolstub-site` Vercel project and send one test enquiry.
-2. Switch on Web Analytics for that project.
-3. Blake reads every page for accuracy and tone.
-4. Check the hosted preview on a real phone.
-5. Merge to `main`, which releases to schoolstub.com.
+Still open: Blake's read of each page for tone, a real-phone check, and legal review.
 
 The formal privacy policy and terms are published only after legal review.
 
