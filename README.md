@@ -38,6 +38,7 @@ Codex setup and development actions are checked in under `.codex/environments/`.
 - [Product and engineering decisions](docs/decisions.md)
 - [Roadmap and pilot scope](docs/platform-plan.md)
 - [Hosted implementation and verification history](docs/live-workspace.md)
+- [Public site plan](docs/public-site-plan.md)
 - [Testing and release runbook](docs/testing-and-release.md)
 
 GitHub Actions runs on pushes and pull requests; Vercel builds from the repository root on Node 22. Verify the exact commit and checks before release. This repository is public: private sales materials, student records and credentials stay outside source control.

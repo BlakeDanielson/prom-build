@@ -1,0 +1,101 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import Status from '../components/Status.astro';
+import PilotCta from '../components/PilotCta.astro';
+import overview from '../assets/product/overview.png';
+import attendees from '../assets/product/attendees.png';
+import scannerConfirm from '../assets/product/scanner-confirm.png';
+import scannerFind from '../assets/product/scanner-find.png';
+---
+
+<Base
+  title="How it works"
+  description="Step by step: how an after-prom committee uses Schoolstub to import a roster, clear attendees, issue QR tickets, run the door with volunteers and close out the night."
+>
+  <section class="page-head wrap">
+    <p class="eyebrow">How it works</p>
+    <h1>From your sign-up sheet to the last student out the door.</h1>
+    <p class="lede">Seven steps, in the order your committee will meet them. Everything here works today unless it is marked in development.</p>
+  </section>
+
+  <section class="wrap steps-list">
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">1</span>
+        <h2>Set up your event and your team</h2>
+        <p>Create your organization, add the event with its date, venue and attendee limit, and invite fellow organizers by email. Managers choose which organizers are event leads, the people trusted to make corrections on the night.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">2</span>
+        <h2>Bring in your roster</h2>
+        <p>Upload the spreadsheet you already have. Schoolstub shows which column it will use for each field and asks you to confirm. If any row has a problem, nothing is imported until you fix it, so you never end up with half a list.</p>
+        <p class="phase-extra"><Status /> Online ticket sales will add attendees automatically as families buy. Planned for spring 2027 events.</p>
+      </div>
+      <Shot src={attendees} alt="Attendees screen with search, Add attendee and Import roster buttons, admission clearance counts and ticket distribution." />
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">3</span>
+        <h2>Review who is cleared to attend</h2>
+        <p>Every attendee starts as "needs review". When your own requirements are met, such as a permission slip returned or payment received, mark them cleared. You can clear many at once, or put someone on hold with a private note.</p>
+        <p>The door cannot check in a student who is not cleared. Clearance records your review. Schoolstub does not collect signatures or payments today.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">4</span>
+        <h2>Hand out tickets</h2>
+        <p>Each attendee gets a QR ticket. Print a batch to hand out at school, copy a private link that opens the ticket on a phone, or email it to an address you confirm. If a ticket is lost, replace it and the old one stops working.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">5</span>
+        <h2>Run the door</h2>
+        <p>Give each volunteer a named link for your event. On their own phone they scan a ticket or search a name, see who it is and whether they are cleared, and confirm. Checkout works the same way when a student leaves, and it is final: there is no re-entry.</p>
+        <p>The scanner needs a connection to save. If the connection drops it says so clearly and keeps your place, and it never shows a check-in as saved unless it was.</p>
+      </div>
+      <div class="phone-pair">
+        <Shot src={scannerFind} kind="phone" alt="Door scanner searching for a fictional attendee by name." />
+        <Shot src={scannerConfirm} kind="phone" alt="Door scanner asking the volunteer to confirm check-in." />
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">6</span>
+        <h2>Watch the night from one screen</h2>
+        <p>The overview shows how many students are inside, not yet arrived and departed, with the most recent scans and which door made them.</p>
+        <p class="phase-extra"><Status /> Texts to parents when a student arrives and when they leave the event.</p>
+      </div>
+      <Shot src={overview} alt="Organizer overview with attendance counts and recent door activity for a fictional after-prom." />
+    </article>
+
+    <article class="step">
+      <div class="step-copy">
+        <span class="step-number">7</span>
+        <h2>Fix mistakes and close out</h2>
+        <p>If someone was scanned wrongly, or you had to use a paper list for a while, an event lead records the correction with a reason. The original entry is kept, so the record always shows what happened. When you are done, download the attendance spreadsheet and archive the event. Archived events are read-only.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="section wrap limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Limits to know about</h2>
+    <ul class="plain-list">
+      <li><strong>Up to 200 attendees</strong> per event for now.</li>
+      <li><strong>A connection is required</strong> to save attendance. We test your venue's internet at the rehearsal and plan a paper backup.</li>
+      <li><strong>No re-entry.</strong> Once a student is checked out, they cannot be checked back in.</li>
+      <li><strong>Tickets are not proof of payment</strong> or of a signed form. That is what your admission review is for.</li>
+    </ul>
+  </section>
+
+  <PilotCta />
+</Base>

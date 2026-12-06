@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.mjs';
+---
+
+<Base
+  title="Privacy and data"
+  description="A plain-language account of what information Schoolstub holds about attendees, organizers and volunteers, who can see it, and what we do not do with it."
+>
+  <section class="page-head wrap">
+    <p class="eyebrow">Privacy and data</p>
+    <h1>What we hold, who sees it and what we never do.</h1>
+    <p class="lede">After-prom involves students, so this page is written to be read, not skimmed past. It describes how Schoolstub works today.</p>
+    <p class="fine">Last updated December 6, 2026. This is a plain-language summary. A formal privacy policy and terms of service are being prepared with a lawyer and will be linked here before any real event runs on Schoolstub.</p>
+  </section>
+
+  <section class="wrap prose">
+    <h2>What we hold about attendees</h2>
+    <table>
+      <thead><tr><th>Information</th><th>Why</th><th>Who can see it</th></tr></thead>
+      <tbody>
+        <tr><td>Name</td><td>To identify the student at the door</td><td>Your organizers and your door volunteers</td></tr>
+        <tr><td>Roster ID you assign</td><td>To tell apart students with similar names</td><td>Your organizers and your door volunteers</td></tr>
+        <tr><td>Email address, only if you add one</td><td>To send that attendee's ticket</td><td>Your organizers only</td></tr>
+        <tr><td>Admission status and your review notes</td><td>So the door admits only students you cleared</td><td>Status: organizers and volunteers. Notes: organizers only</td></tr>
+        <tr><td>Check-in and checkout times</td><td>The attendance record</td><td>Your organizers and your door volunteers</td></tr>
+      </tbody>
+    </table>
+    <p>We do not ask for dates of birth, home addresses, phone numbers, student ID numbers issued by a school, grades, health information or photos. Please do not put them in a roster.</p>
+
+    <h2>What we never do</h2>
+    <ul>
+      <li>We do not sell attendee or organizer information.</li>
+      <li>We do not share it with advertisers or use it to advertise to anyone.</li>
+      <li>We do not build profiles of students.</li>
+      <li>We do not track a student's location. A scan records that a volunteer checked them in or out at the door, nothing more.</li>
+    </ul>
+
+    <h2>Who can get in</h2>
+    <ul>
+      <li><strong>Organizers</strong> sign in with an email address and password. Each organization's events are separated from every other organization's at the database level.</li>
+      <li><strong>Door volunteers</strong> use a link that works for one event only, expires, and can be turned off by an organizer at any time. Volunteers cannot export the roster or see email addresses or review notes.</li>
+      <li><strong>Ticket holders</strong> see their own ticket: name, roster ID, event, date and venue. A ticket page never shows the roster or anyone else's information.</li>
+    </ul>
+
+    <h2>How tickets and links are protected</h2>
+    <p>The code inside each QR ticket and volunteer link is random. We store a scrambled fingerprint of it, not the code itself, so the stored record cannot be used to recreate a ticket. Replacing a ticket cancels the old one immediately.</p>
+
+    <h2>Getting your data out, and removing it</h2>
+    <p>Organizers can download the full attendance record as a spreadsheet at any time. Attendees who drop out are marked withdrawn, and finished events are archived as read-only, so the record of the night stays intact.</p>
+    <p>Automatic deletion on a schedule is not built yet. Before a pilot uses real student information, we agree in writing with the committee how long records are kept and when we remove them. You can ask us to remove your organization's data by emailing <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+
+    <h2>Companies that process data for us</h2>
+    <table>
+      <thead><tr><th>Company</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Supabase</td><td>Stores the database and handles organizer sign-in</td></tr>
+        <tr><td>Vercel</td><td>Hosts the website and the application</td></tr>
+        <tr><td>Resend</td><td>Delivers ticket and invitation emails</td></tr>
+        <tr><td>Google Workspace</td><td>Our own email, including messages you send us</td></tr>
+      </tbody>
+    </table>
+
+    <h2>About school privacy rules</h2>
+    <p>Schools and districts have their own rules for student information, and many states have student privacy laws. There is no official certification for laws such as FERPA, so we do not claim one. If your school or district needs a data agreement or has a vendor checklist, send it to us and we will answer it directly.</p>
+
+    <h2>This website</h2>
+    <p>This site uses no advertising and sets no tracking cookies. We count page visits with a privacy-friendly tool that does not identify you. If you use the contact form, your message is emailed to us so we can reply. It is not added to a mailing list.</p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href={`mailto:${site.email}`}>{site.email}</a>. You will hear back from {site.founder}, who builds Schoolstub.</p>
+  </section>
+</Base>

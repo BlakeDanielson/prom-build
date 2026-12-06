@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import { site, nav } from '../site.mjs';
+const { title, description, path = Astro.url.pathname } = Astro.props;
+const canonical = new URL(path, site.url).href;
+const fullTitle = title ? `${title} | Schoolstub` : 'Schoolstub | After-prom tickets and check-in';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#123dcc" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og.png', site.url).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header wrap">
+      <a class="brand" href="/" aria-label="Schoolstub home">
+        <img src="/assets/mark.svg" width="38" height="32" alt="" />Schoolstub
+      </a>
+      <nav aria-label="Main navigation">
+        {
+          nav.map((item) => (
+            <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ))
+        }
+        <a class="nav-cta" href="/pilot/">Free pilot</a>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <a class="brand brand-small" href="/" aria-label="Schoolstub home">
+            <img src="/assets/mark.svg" width="32" height="27" alt="" />Schoolstub
+          </a>
+          <p>Tickets, check-in and checkout for after-prom.</p>
+        </div>
+        <ul aria-label="Site pages">
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/pilot/">Free pilot</a></li>
+          <li><a href="/privacy/">Privacy and data</a></li>
+          <li><a href="/about/">About</a></li>
+        </ul>
+        <ul aria-label="Contact">
+          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          <li><a href={site.appUrl}>Organizer sign-in</a></li>
+          <li>© 2026 Schoolstub</li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
