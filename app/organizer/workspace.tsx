@@ -3,11 +3,17 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
 import {
+  addressWithoutAuth,
+  linkFailureCode,
+  readAuthRedirect,
+  redirectMessage,
+  signedInRedirectMessage,
+} from '@/lib/live/account';
+import {
   organizerRecoveryMarkers,
   storedSessionUser,
   type SessionUser,
 } from '@/lib/live/session-guard';
-import { readAuthRedirect, redirectMessage } from '@/lib/live/account';
 import { ChoosePassword, PasswordForm, SignInCard } from './account';
 import { validateEvent } from '@/lib/live/validation';
 import { attendeeEmail } from '@/lib/live/roster-import';
@@ -57,9 +63,17 @@ export default function Workspace() {
   // Interrupted saves this tab kept for another organizer after an account switch and reload.
   const [otherOperatorSaves, setOtherOperatorSaves] = useState(0);
   const signingOut = useRef(false);
+  // True while this tab verifies an email link itself: the sign-in that follows is this tab's own
+  // account change (the link's owner on a shared browser), not another tab's.
+  const verifyingLink = useRef(false);
+  // The account this tab signed in through its own email link, if any.
+  const linkAccount = useRef<string | null>(null);
   const [choosing, setChoosing] = useState<'recovery' | 'invite' | null>(() =>
     redirect?.kind === 'recovery' || redirect?.kind === 'invite' ? redirect.kind : null,
   );
+  // A direct app link is verified once here before anything else is shown.
+  const [checkingLink, setCheckingLink] = useState(redirect?.kind === 'verify');
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const identity = useRef<string | null>(null);
   const [loadedUser, setLoadedUser] = useState<string | null>(null);
@@ -174,9 +188,7 @@ export default function Workspace() {
   useEffect(() => {
     // An error link leaves its code in the address; remove it so a reload does not repeat it.
     if (redirect?.kind !== 'error') return;
-    const url = new URL(window.location.href);
-    for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
-    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    window.history.replaceState(window.history.state, '', addressWithoutAuth(window.location.href));
   }, [redirect]);
   useEffect(() => {
     if (!live) return;
@@ -212,13 +224,17 @@ export default function Workspace() {
     /** Whether `next` would change the account this tab works as, other than by its own sign-out. */
     const changes = (next: SessionUser | null) =>
       guard.stopped ||
-      (!!guard.bound && next?.id !== guard.bound && !(signingOut.current && !next));
+      (!!guard.bound &&
+        next?.id !== guard.bound &&
+        !(signingOut.current && !next) &&
+        !(verifyingLink.current && !!next));
     const accept = (next: User | null) => {
       if (!alive) return false;
       if (changes(next && { id: next.id, email: next.email ?? null })) {
         halt(next && { id: next.id, email: next.email ?? null });
         return false;
       }
+      if (verifyingLink.current && next) linkAccount.current = next.id;
       guard.bind(next?.id ?? null);
       boundEmail.current = next?.email ?? '';
       setUser(next);
@@ -253,7 +269,10 @@ export default function Workspace() {
       .then(({ data, error }) => {
         if (alive) {
           // A failed check is not a sign-out; the session events decide that.
-          if (data.user || !error || !guard.bound) accept(data.user);
+          // A check that began as the browser's earlier account can answer after this tab's own
+          // email link signed someone else in; that late answer must not stop the tab.
+          const stale = !!linkAccount.current && data.user?.id !== linkAccount.current;
+          if (!stale && (data.user || !error || !guard.bound)) accept(data.user);
           setReady(true);
         }
       })
@@ -298,6 +317,39 @@ export default function Workspace() {
       window.removeEventListener('storage', onStorage);
     };
   }, [live, redirect]);
+
+  // Verifies a direct email link (token hash) exactly once, even when effects run twice.
+  const linkStarted = useRef(false);
+  useEffect(() => {
+    if (!db || redirect?.kind !== 'verify' || linkStarted.current) return;
+    linkStarted.current = true;
+    const { type, tokenHash } = redirect;
+    // The one-time token leaves the address before it is used, so it is never kept in history.
+    window.history.replaceState(window.history.state, '', addressWithoutAuth(window.location.href));
+    async function failed(code: string) {
+      const signedIn = await db!.auth
+        .getSession()
+        .then(({ data }) => !!data.session)
+        .catch(() => false);
+      if (signedIn) setNotice(signedInRedirectMessage(code));
+      else setLinkError(code);
+    }
+    (async () => {
+      // Let the client finish loading any saved session first, so it cannot replace the new one.
+      await db.auth.getSession();
+      verifyingLink.current = true;
+      const { data, error } = await db.auth
+        .verifyOtp({ token_hash: tokenHash, type })
+        .finally(() => {
+          verifyingLink.current = false;
+        });
+      if (error || !data.session) return failed(linkFailureCode(error));
+      if (type === 'recovery' || type === 'invite') setChoosing(type);
+      else setNotice('Email confirmed. You are signed in.');
+    })()
+      .catch(() => failed('network'))
+      .finally(() => setCheckingLink(false));
+  }, [db, redirect]);
 
   useEffect(() => {
     if (!db || !user) return;
@@ -610,11 +662,19 @@ export default function Workspace() {
         </section>
       ) : !ready ? (
         <p role="status">Checking your sign-in…</p>
+      ) : checkingLink ? (
+        <p role="status">Checking your email link…</p>
       ) : !user ? (
         <SignInCard
           db={db}
-          initialMode={redirect?.kind === 'error' ? 'reset' : 'signin'}
-          initialMessage={redirect?.kind === 'error' ? redirectMessage(redirect.code) : ''}
+          initialMode={redirect?.kind === 'error' || linkError ? 'reset' : 'signin'}
+          initialMessage={
+            linkError
+              ? redirectMessage(linkError)
+              : redirect?.kind === 'error'
+                ? redirectMessage(redirect.code)
+                : ''
+          }
         />
       ) : choosing ? (
         <ChoosePassword
