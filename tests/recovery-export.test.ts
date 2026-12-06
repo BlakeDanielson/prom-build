@@ -234,6 +234,12 @@ test('recovery storage is minimal, actor-scoped, and refuses corruption or overw
       marker,
     ),
   );
+  // Another tab's finished request leaves this marker; its own request, or no request, clears it.
+  clearPendingAttendance(storage, key, '50000000-0000-0000-0000-000000000009');
+  assert.deepEqual(readPendingAttendance(storage, key, event), marker);
+  clearPendingAttendance(storage, key, marker.requestId);
+  assert.equal(readPendingAttendance(storage, key, event), null);
+  persistPendingAttendance(storage, key, marker);
   clearPendingAttendance(storage, key);
   assert.equal(readPendingAttendance(storage, key, event), null);
 });

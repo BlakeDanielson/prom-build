@@ -5,7 +5,8 @@ import SchoolstubMark from '../schoolstub-mark';
 import DoorPanel from '../organizer/door-panel';
 import '../organizer/workspace.css';
 export default function VolunteerDoor() {
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(false),
+    [kept, setKept] = useState(true);
   const [access, setAccess] = useState<{ event: string; token: string } | null>(null),
     [ready, setReady] = useState(false);
   const [db] = useState(() => {
@@ -21,23 +22,42 @@ export default function VolunteerDoor() {
     const event = new URLSearchParams(window.location.search).get('event');
     const token = new URLSearchParams(window.location.hash.slice(1)).get('pass');
     if (event && /^[0-9a-f-]{36}$/i.test(event)) {
+      const key = `nightlight-door:${event}`;
       try {
-        if (token && /^[0-9a-f]{64}$/.test(token))
-          sessionStorage.setItem(`nightlight-door:${event}`, token);
-        const saved = token ?? sessionStorage.getItem(`nightlight-door:${event}`);
+        // Kept for this device, not this tab: phones discard idle tabs and their session storage.
+        if (token && /^[0-9a-f]{64}$/.test(token)) {
+          localStorage.setItem(key, token);
+          if (localStorage.getItem(key) !== token) throw new Error('Storage unavailable');
+        }
+        const saved = token ?? localStorage.getItem(key);
         if (saved && /^[0-9a-f]{64}$/.test(saved)) setAccess({ event, token: saved });
       } catch {
-        if (token && /^[0-9a-f]{64}$/.test(token)) setAccess({ event, token });
+        if (token && /^[0-9a-f]{64}$/.test(token)) {
+          setAccess({ event, token });
+          setKept(false);
+        }
       }
     }
     // Fragments never reach the server; remove the credential from the address bar after receipt.
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setReady(true);
   }, []);
+  useEffect(() => {
+    if (!access || !kept || locked) return;
+    // Ending the session in another tab ends it here, once no save is unresolved.
+    const check = () => {
+      try {
+        if (localStorage.getItem(`nightlight-door:${access.event}`) === null) setAccess(null);
+      } catch {}
+    };
+    check();
+    window.addEventListener('storage', check);
+    return () => window.removeEventListener('storage', check);
+  }, [access, kept, locked]);
   function leave() {
     if (access) {
       try {
-        sessionStorage.removeItem(`nightlight-door:${access.event}`);
+        localStorage.removeItem(`nightlight-door:${access.event}`);
       } catch {}
     }
     setAccess(null);
@@ -60,6 +80,12 @@ export default function VolunteerDoor() {
         Early access · Use fictional attendees until your pilot is approved. Agreements and parent
         notifications are not enabled.
       </p>
+      {access && !kept && (
+        <p role="alert" className="organizer-space-banner">
+          This device cannot keep your volunteer link. Reloading or closing this page will end door
+          access here, so keep this page open and keep the link from your organizer.
+        </p>
+      )}
       {!ready ? (
         <p>Opening your access link…</p>
       ) : !db ? (
