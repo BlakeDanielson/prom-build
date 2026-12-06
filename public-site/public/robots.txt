@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /pilot/thanks/
+Disallow: /pilot/problem/
+
+Sitemap: https://schoolstub.com/sitemap.xml

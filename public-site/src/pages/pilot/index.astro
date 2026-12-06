@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site.mjs';
+---
+
+<Base
+  title="Free first pilot"
+  description="Schoolstub is offering one free pilot for a spring 2027 after-prom of 20 to 200 people: setup, volunteer training and a full rehearsal. Denver-area committees first."
+>
+  <section class="page-head wrap">
+    <p class="eyebrow">The first pilot</p>
+    <h1>One after-prom, run together, free.</h1>
+    <p class="lede">I'm looking for one committee to run the first real event on Schoolstub. In return you get the software at no charge and me working alongside you until the last student has left.</p>
+  </section>
+
+  <section class="wrap pilot-layout">
+    <div class="pilot-details">
+      <h2>What you get</h2>
+      <dl class="terms">
+        <div><dt>Schoolstub fee</dt><dd>Free for the first pilot.</dd></div>
+        <div><dt>Event size</dt><dd>20 to 200 people.</dd></div>
+        <div><dt>Where</dt><dd>Denver and nearby communities first. Elsewhere in the US, get in touch and we will see whether a remote pilot can work.</dd></div>
+        <div><dt>Setup</dt><dd>We set up your event, roster and tickets together.</dd></div>
+        <div><dt>Training</dt><dd>A walkthrough for your door volunteers.</dd></div>
+        <div><dt>Rehearsal</dt><dd>A full practice run at or near your venue, on the phones you will use. The real event goes ahead on Schoolstub only if the rehearsal goes well.</dd></div>
+        <div><dt>Event night</dt><dd>An agreed support plan, so you know how to reach me.</dd></div>
+      </dl>
+
+      <h2>What I ask from you</h2>
+      <ul class="plain-list">
+        <li>One named event lead I can work with.</li>
+        <li>An hour to walk me through how you run the night today.</li>
+        <li>A few volunteers for the rehearsal.</li>
+        <li>Honest feedback afterward.</li>
+      </ul>
+
+      <h2>What stays with you</h2>
+      <ul class="plain-list">
+        <li>Your venue, food, prizes and other event costs.</li>
+        <li>How you collect money and permission forms today. Online ticket sales through Schoolstub are in development for spring 2027; if you want to use them, we will agree on that and test it first. Card processing fees would apply.</li>
+        <li>Your school's and venue's approvals.</li>
+      </ul>
+
+      <h2>After the pilot</h2>
+      <p>Pricing is not set yet. When it is, it will be published on this site, and the pilot committee will hear first.</p>
+    </div>
+
+    <div class="form-card" id="contact">
+      <h2>Tell me about your event</h2>
+      <p>I read every message myself and reply within two working days.</p>
+      <form action="/api/contact" method="post" data-contact-form>
+        <label>Your name<input name="name" autocomplete="name" required maxlength="100" /></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200" /></label>
+        <label>School or group<input name="group" autocomplete="organization" required maxlength="150" /></label>
+        <div class="field-row">
+          <label>Approximate event date<input name="date" placeholder="e.g. late April" maxlength="60" /></label>
+          <label>Expected attendance<input name="size" inputmode="numeric" placeholder="e.g. 150" maxlength="20" /></label>
+        </div>
+        <label>Anything else? <span class="optional">(optional)</span><textarea name="note" rows="4" maxlength="2000"></textarea></label>
+        <label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="button" type="submit">Send <span aria-hidden="true">→</span></button>
+        <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+      </form>
+      <p class="fine">Your details are used only to reply to you. They are not added to a mailing list. Prefer email? Write to <a href={`mailto:${site.email}?subject=Schoolstub%20pilot`}>{site.email}</a>.</p>
+    </div>
+  </section>
+  <script is:inline defer src="/form.js"></script>
+</Base>

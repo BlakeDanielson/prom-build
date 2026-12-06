@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site.mjs';
+---
+
+<Base title="Message not sent" description="The Schoolstub contact form could not send your message.">
+  <section class="page-head wrap narrow">
+    <h1>Sorry, that did not send.</h1>
+    <p class="lede">Your message was not delivered. Please email <a href={`mailto:${site.email}?subject=Schoolstub%20pilot`}>{site.email}</a> instead, or <a href="/pilot/#contact">go back and try again</a>.</p>
+  </section>
+</Base>

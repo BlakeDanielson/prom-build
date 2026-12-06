@@ -17,7 +17,7 @@ The platform currently serves a synthetic demo at `/`; initially link organizers
 
 Before enabling the app hostname, verify its exact current production deployment, DNS and HTTPS. Confirm required Supabase redirect allowlists for any email-link flows, and set `TICKET_APP_ORIGIN` to the app host when ticket email is configured. Do not enable email or add unrelated credentials as part of domain work. Keep existing Vercel URLs working to preserve previously issued links and bookmarks.
 
-Public site: separate static project, no shared cookies/database credentials, no analytics or backend forms. The site can be published independently of real-event platform readiness. Use Vercel-returned DNS targets, preserve unrelated email records, and verify apex/www redirects and app routes after connection.
+Public site: separate static project, no shared cookies/database credentials. The December 6, 2026 rebuild (Astro; not yet released) adds a contact form function and cookieless page counts; see [the site README](../public-site/README.md). The site can be published independently of real-event platform readiness. Use Vercel-returned DNS targets, preserve unrelated email records, and verify apex/www redirects and app routes after connection.
 
 ## Project identifiers
 
