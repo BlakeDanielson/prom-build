@@ -1,0 +1,71 @@
+# Public site plan (schoolstub.com)
+
+December 6, 2026. A plan, not a record of work done. Nothing here is built or deployed. The current site is described in [public-site/README.md](../public-site/README.md) and [public-site hosting](public-site-hosting.md).
+
+## Decisions from Blake (December 6, 2026)
+
+- **Audience:** after-prom parent committees first. Other school events get a brief mention only.
+- **Story:** lead with the vision of the full platform, including online ticket sales, with unbuilt parts labelled as in development.
+- **Product display:** real workspace screenshots and clips with fictional data, plus a try-it demo that covers only real features.
+- **Geography:** the Denver pilot stays the featured offer; organizers elsewhere are invited to get in touch.
+- **Competitors:** no named comparisons on the site until features catch up.
+- **Build:** multi-page site with a real contact form and privacy-friendly analytics.
+- **Sequence:** phased, core pages first.
+- **Pricing:** not decided. The pricing section waits on Blake.
+
+## Why change the site
+
+The current page is honest and tidy but shows no product, has one mailto link as its only action, and pitches every kind of school event. Research on December 6 found:
+
+- Visitors study real product images and ignore decorative ones; business buyers want detail and prices without a sales call (Nielsen Norman Group usability research).
+- School buyers look for a plain-language account of student data handling. There is no FERPA certification, so describe practices and never use a compliance badge.
+- Without customers, the honest substitutes for testimonials are a founder story, a working demo, a clear list of what works today, and a concrete pilot offer. Fabricated testimonials are unlawful under the FTC's 2024 rule.
+- Competing sites in this niche either show no product and hide prices, or show both clearly. The clear ones are the standard to meet.
+
+Most of this evidence is usability research or vendor data, not controlled tests.
+
+## Guardrails
+
+These follow the contributor guide and apply to every page:
+
+- A feature that is not deployed carries an "in development" label wherever it appears, including the hero. No dates are promised.
+- Screenshots and clips show only the deployed workspace, with fictional names.
+- Stated capacity is 20–200 attendees.
+- No invented customers, counts, logos, testimonials or safety guarantees.
+- Admission review is described as the organizer's own record, not a signature or payment check.
+- A departure scan means leaving the event, not arriving home.
+
+## Phase 1: core pages
+
+| Page | Content |
+| --- | --- |
+| Home | Literal headline naming after-prom committees and the job. Real screenshot in the hero. Before, during and after the event. "Works today" and "in development" lists. Privacy summary. Denver pilot offer. Founder note. FAQ. |
+| How it works | Roster import, admission review, tickets (print, phone link, email), volunteer door scanner, check-in and checkout, corrections, closeout export. One annotated screenshot or short clip per step. |
+| Pilot | What the free first pilot includes, what stays with the organizer, what we need from the team, the rehearsal requirement, and the contact form. Pricing goes here once decided. |
+| Privacy and data | Plain-language answers: what is collected, who can see it, no selling, export, deletion, how ticket and volunteer links are protected. Plus a formal privacy policy and terms. |
+| About | Blake, why Schoolstub exists, how to reach him. |
+
+Supporting work:
+
+- **Contact form:** name, email, school or group, event date, expected size, optional note. One line on what happens next. The email address stays visible.
+- **Analytics:** cookieless page and form-submission counts only.
+- **Search basics:** unique titles and descriptions, one main heading per page, sitemap, sharing image.
+- **Screenshots:** a repeatable capture script against a fictional event, so images can be refreshed after UI changes.
+- **Checks:** desktop and narrow mobile layouts, keyboard use, links, form delivery to a test inbox.
+
+## Phase 2: try-it demo
+
+A public demo limited to deployed features, so a visitor can import a sample roster, issue a ticket and run a door scan without signing up. The existing synthetic demo at the app root simulates agreements and parent texts that are not built, so it cannot be linked as is. The approach needs a decision (see open questions).
+
+## Phase 3: guides and search content
+
+Year-free pages such as an after-prom check-in guide, a door volunteer one-pager, a roster template and a planning timeline. Honest comparison pages follow once the feature gap closes.
+
+## Open questions for Blake
+
+1. **Pricing model:** blocks the pricing section only.
+2. **Online sales timing:** leading with ticket sales invites buyers who need it this spring. Is checkout intended to be ready for an April 2027 pilot, or is the headline a longer-term promise?
+3. **Demo approach:** trim the existing synthetic demo to deployed features, or build a guided demo on the marketing site.
+4. **Site technology:** stay hand-written static pages, or move to a small static site generator. The form needs one server-side function either way, and the site's security policy must be loosened to allow the analytics script.
+5. **Legal review:** who reviews the privacy policy and terms before they are published.
+6. **Founder photo and contact address:** whether to show a photo, and whether to move from the current personal address to a schoolstub.com one.
