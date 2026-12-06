@@ -30,10 +30,12 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 
 ## Next work
 
-1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Rehearse ticket email/printing with the pilot organizer, then build audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
-3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
-4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
+1. **Ticket delivery pipeline and bulk ticket email (in progress, branch `claude/ticket-delivery-pipeline`):** one server-side issue-and-email path with server-recoverable ticket credentials, used by single and bulk email now and by online checkout later.
+2. **Apple and Google Wallet passes:** "Add to Wallet" in the ticket email and on the mobile ticket page, built on that delivery path. Needs an Apple Pass Type ID certificate and a Google Wallet issuer account as server-only configuration.
+3. **Online checkout (Stripe):** a buyer pays and their ticket is emailed immediately through the same delivery path.
+4. **Hosted Auth settings** for self-service sign-up and password reset (sign-ups allowed, email confirmation on, custom SMTP, `/organizer` redirect URL), then a fresh sign-up test against production.
+5. **Physical rehearsal** on iPhone and Android: door scanning (including ending a session during a scan lookup), ticket email and printing, with the pilot organizer where possible.
+6. **Before a real event:** operational readiness, retention, realistic multi-device venue testing and a Supabase plan that does not pause when idle. Parent texts, if ever in scope, need verified contacts, consent and a notification outbox.
 
 Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for constraints, [live workspace](live-workspace.md) for implementation details, and [development guide](development.md) to start a new checkout.
 
