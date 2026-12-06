@@ -55,3 +55,9 @@ Integrated the approved revised homepage into the Astro marketing site. Scope: h
 Local verification: Node 22 marketing tests (8 passed), Astro build (8 pages), full `bash scripts/development.sh verify` (74 unit/database tests and 134 desktop/mobile browser tests passed). Built-site Chromium inspection: desktop layout, loaded real screenshot assets, no horizontal overflow at 390 and 320px, screenshot dialog/Escape/focus restoration, FAQ expansion and pilot CTA reaching the existing form. No contact submission or physical-device test performed.
 
 Previous marketing production deployment: `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, commit `a094de8720421ff73290cd8d89faa4ef4d5e5f6e`. Final deployment evidence follows after hosted verification.
+
+### Deployment blocked by Vercel quota
+
+Implementation commit `60d5588eb09da72c7c2e85353945e168d957d6ed` is backed up on `codex/homepage-redesign-20261206`, PR #33. On December 6, both the Vercel connector and its authenticated CLI fallback refused the same scoped deployment request with HTTP 402, `api-deployments-free-per-day` (more than 100 deployments; retry after 86400 seconds). No new preview or production deployment was created. No billing or plan settings were changed.
+
+Rechecked `schoolstub.com`: still READY on `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, commit `a094de8720421ff73290cd8d89faa4ef4d5e5f6e`. The new design is not live. After the quota resets (or the owner resolves the plan limit), finish CI/merge and deploy the exact approved commit to the marketing project, then check live assets, CSP, mobile layout, dialogs and pilot navigation. Do not treat this record as hosted acceptance.
