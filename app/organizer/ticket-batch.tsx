@@ -4,6 +4,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseTicketBatch, type DistributedTicket } from '@/lib/live/distribution';
 import TicketDelivery from './ticket-delivery';
+import { postServer, serverAvailable } from '@/lib/live/server-api';
 type Person = { id: string; name: string; external_id: string };
 export default function TicketBatch({
   db,
@@ -24,15 +25,21 @@ export default function TicketBatch({
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
-    [issued, setIssued] = useState<DistributedTicket[]>([]),
+    [issued, setIssued] = useState<(DistributedTicket & { ticket: string })[]>([]),
+    [issuing, setIssuing] = useState<boolean | null>(null),
     [notice, setNotice] = useState(''),
     [ack, setAck] = useState(false),
     [sharing, setSharing] = useState<string | null>(null),
     [emailLocked, setEmailLocked] = useState(false);
   const working = useRef(false),
-    alive = useRef(true);
+    alive = useRef(true),
+    // New ticket ids per attendee, kept until the batch is confirmed so a retry replays it.
+    requested = useRef<Map<string, string> | null>(null);
   useEffect(() => {
     alive.current = true;
+    void serverAvailable('/api/tickets/issue').then((v) => {
+      if (alive.current) setIssuing(v);
+    });
     return () => {
       alive.current = false;
     };
@@ -56,25 +63,36 @@ export default function TicketBatch({
     setBusy(true);
     setNotice('Preparing tickets…');
     try {
-      const { data, error } = await db.rpc('issue_ticket_batch', {
-        p_event: eventId,
-        p_attendees: roster.map((p) => p.id),
+      if (!requested.current || roster.some((p) => !requested.current!.has(p.id)))
+        requested.current = new Map(roster.map((p) => [p.id, crypto.randomUUID()]));
+      const ids = roster.map((p) => p.id);
+      const { ok, body } = await postServer(db, '/api/tickets/issue', {
+        action: 'batch',
+        eventId,
+        items: ids.map((id) => ({ attendeeId: id, ticketId: requested.current!.get(id) })),
       });
-      if (error) throw error;
-      const result = parseTicketBatch(
-        data,
-        roster.map((p) => p.id),
-      );
+      if (!ok) throw new Error(body.code ?? 'error');
+      const result = parseTicketBatch(body, ids) as {
+        issued: (DistributedTicket & { ticket: string })[];
+        skipped: { id: string; reason: string }[];
+      };
+      requested.current = null;
       if (!alive.current) return;
       setIssued(result.issued);
       setNotice(
-        `${result.issued.length} new tickets ready. ${result.skipped.length} skipped because a ticket already exists or the attendee has departed. Existing tickets were not replaced.`,
+        `${result.issued.length} new tickets ready. ${result.skipped.length} skipped because a ticket already exists, the attendee was withdrawn or has departed. Existing tickets were not replaced.`,
       );
-    } catch {
-      if (alive.current)
-        setNotice(
-          'Batch not confirmed. Some tickets may have been issued. Retry to create only missing tickets; use attendee details to replace any ticket whose code was lost.',
-        );
+    } catch (error) {
+      if (!alive.current) return;
+      const code = (error as Error).message;
+      if (code === 'unavailable') setIssuing(false);
+      setNotice(
+        code === 'unavailable'
+          ? 'Ticket issuing is not set up on this server yet.'
+          : code === 'archived' || code === 'access' || code === 'invalid'
+            ? 'Batch not created. Refresh the workspace and try again.'
+            : 'Batch not confirmed. Retry: the same request returns the same tickets and creates only missing ones.',
+      );
     } finally {
       working.current = false;
       if (alive.current) setBusy(false);
@@ -94,14 +112,17 @@ export default function TicketBatch({
       ) : (
         <>
           <p>
-            Generate missing tickets for this event’s {roster.length} attendees. Ticket codes are
-            available only in this view. Print or save as PDF before closing. Ticket issuance does
-            not grant admission.
+            Generate missing tickets for this event’s {roster.length} attendees. Print or save as
+            PDF before closing; new tickets can also be emailed later from “Email tickets”. Ticket
+            issuance does not grant admission.
           </p>
           {!issued.length && (
-            <button disabled={busy || !roster.length} onClick={() => void generate()}>
+            <button disabled={busy || !roster.length || !issuing} onClick={() => void generate()}>
               {busy ? 'Preparing…' : 'Generate missing tickets'}
             </button>
+          )}
+          {issuing === false && !issued.length && (
+            <p className="live-note">Ticket issuing is not set up on this server yet.</p>
           )}
           {notice && <p role="status">{notice}</p>}
           {issued.length > 0 && (
@@ -141,6 +162,7 @@ export default function TicketBatch({
                         db={db}
                         eventId={eventId}
                         attendeeId={ticket.id}
+                        ticketId={ticket.ticket}
                         credential={ticket.credential}
                         onLockChange={setEmailLocked}
                       />

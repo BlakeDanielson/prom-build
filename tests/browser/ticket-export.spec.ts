@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import jsQR from 'jsqr';
 const credential = 'nightlight:v1:' + 'c'.repeat(64);
+const ticketId = '50000000-0000-4000-8000-000000000001';
 test('organizer exports a decodable PNG and prints only the ticket', async ({ page }) => {
   test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'Requires configured test build.');
   const user = '00000000-0000-0000-0000-000000000001',
@@ -55,13 +56,12 @@ test('organizer exports a decodable PNG and prints only the ticket', async ({ pa
         json: [{ id: person, name: 'Export Fictional Guest', external_id: 'EXPORT-001' }],
       });
     else if (path.endsWith('/tickets'))
-      await route.fulfill({ json: issued ? [{ attendee_id: person }] : [] });
+      await route.fulfill({
+        json: issued ? [{ attendee_id: person, id: ticketId, key_version: 1 }] : [],
+      });
     else if (path.endsWith('/rpc/revoke_ticket')) {
       issued = false;
       await route.fulfill({ json: null });
-    } else if (path.endsWith('/rpc/issue_ticket')) {
-      issued = true;
-      await route.fulfill({ json: { id: 'ticket', credential } });
     } else if (path.endsWith('/rpc/door_snapshot'))
       await route.fulfill({
         json: {
@@ -72,6 +72,13 @@ test('organizer exports a decodable PNG and prints only the ticket', async ({ pa
         },
       });
     else await route.fulfill({ json: [] });
+  });
+  // New tickets are issued by the server, which derives a recoverable credential.
+  await page.route('**/api/tickets/issue', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { available: true } });
+    expect(route.request().postDataJSON()).toMatchObject({ action: 'single', replace: false });
+    issued = true;
+    await route.fulfill({ json: { ticketId, credential } });
   });
   await page.goto('/organizer');
   await page.getByRole('button', { name: /Export rehearsal/ }).click();
@@ -109,7 +116,7 @@ test('organizer exports a decodable PNG and prints only the ticket', async ({ pa
   await page.emulateMedia({ media: 'screen' });
   await page.getByRole('button', { name: 'Back to attendees', exact: true }).click();
   await page.getByRole('button', { name: 'View Export Fictional Guest', exact: true }).click();
-  await expect(page.getByText(/Its original code cannot be retrieved/)).toBeVisible();
+  await expect(page.getByText(/It can be emailed again below/)).toBeVisible();
   await expect(page.locator('.ticket-card')).toHaveCount(0);
   await page.getByRole('button', { name: 'Revoke QR ticket', exact: true }).click();
   expect(issued).toBe(true);
