@@ -62,7 +62,7 @@ Thirty-nine people are in [roster.csv](roster.csv). CR-040 is a walk-up added at
 | CR-019 | Evelyn Hall | Cleared | A friend presents a photocopy of her ticket after she is inside. |
 | CR-020 | Daniel Young | Cleared | Scanned in Check out mode before arriving. |
 | CR-021 | Grace Lee | Cleared | Presents an unrelated QR code first, then her ticket. |
-| CR-022 | Jack Martinez | Cleared | Wi-Fi drops (not Airplane Mode) with his confirmation open. |
+| CR-022 | Jack Martinez | Cleared | Requests fail (not Airplane Mode) with his confirmation open, on the PC. |
 | CR-023 | "Lilly Scot" | Cleared | Name is misspelled. Sally corrects it to Lily Scott; the same ticket must still work. |
 | CR-024 | Mason Green | Cleared | Casey's volunteer link is revoked with his confirmation open. |
 | CR-025 – CR-036 | Twelve students | Cleared | Fast normal arrivals, alternating devices, timed. |
@@ -175,7 +175,7 @@ Expect 35 inside.
 
 ### Block 7: connection trouble
 
-- **CR-022.** Scan on the iPhone and stop at the confirmation. Turn off the home Wi-Fi router or walk out of range, with cellular data off and Airplane Mode **off**. Expect a Reconnecting banner while the roster, confirmation and camera stay. Restore the connection within two minutes: the banner must clear. Admit Jack. Expect 36 inside.
+- **CR-022.** The router cannot be switched off here, so this runs on the PC. In Casey's Chrome open DevTools (F12) → Network. Scan Jack and stop at the confirmation. Right-click any request to the `supabase.co` address → "Block request domain". This fails requests while the browser still believes it is online, which Airplane Mode does not do. Expect a Reconnecting banner while the roster, confirmation and camera stay. Within two minutes remove the block (Network request blocking tab → untick): the banner must clear. Admit Jack. Expect 36 inside. Optional second pass: block again and wait past two minutes; the roster must be withdrawn. This is a desktop simulation, not a phone on a weak venue signal.
 - **Outage.** Put the iPhone in Airplane Mode and disconnect the PC. Both must show offline and stop the camera.
 - **CR-017.** Try to admit her: expect a block, no success message and nothing queued. On the paper roster write her arrival time, offset and initials. Reference `CR-PAPER-01/017`.
 - **CR-018.** Paper only: write an arrival time, then a few minutes later a departure time. Reference `CR-PAPER-01/018`.
