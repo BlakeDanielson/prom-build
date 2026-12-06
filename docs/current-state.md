@@ -30,7 +30,7 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 
 ## Next work
 
-1. **Ticket delivery pipeline and bulk ticket email (built, not deployed; needs its migration and `TICKET_CREDENTIAL_SECRET` first):** one server-side issue-and-email path with server-recoverable ticket credentials, used by single and bulk email now and by online checkout later.
+1. **Ticket delivery pipeline and bulk ticket email (built; migration applied; needs `TICKET_CREDENTIAL_SECRET` in Vercel, then deploy):** one server-side issue-and-email path with server-recoverable ticket credentials, used by single and bulk email now and by online checkout later.
 2. **Apple and Google Wallet passes:** "Add to Wallet" in the ticket email and on the mobile ticket page, built on that delivery path. Needs an Apple Pass Type ID certificate and a Google Wallet issuer account as server-only configuration.
 3. **Online checkout (Stripe):** a buyer pays and their ticket is emailed immediately through the same delivery path.
 4. **Hosted Auth settings** for self-service sign-up and password reset (sign-ups allowed, email confirmation on, custom SMTP, `/organizer` redirect URL), then a fresh sign-up test against production.
@@ -209,7 +209,7 @@ After merging event lead assignment and roster column mapping into one branch, t
 
 ## Ticket delivery pipeline and bulk ticket email — December 6, 2026
 
-Not deployed. Migration `20261214000000_ticket_delivery.sql` is **not applied** to the hosted database, and the new server variable `TICKET_CREDENTIAL_SECRET` is **not set** in Vercel. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026-not-applied) for the rollout order.
+Not deployed. Migration `20261214000000_ticket_delivery.sql` is applied to the hosted database (December 6, 2026); the new server variable `TICKET_CREDENTIAL_SECRET` is **not yet set** in Vercel. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026) for the rollout order.
 
 - **Recoverable tickets:** new tickets (single, replacement, print batch, email) are issued by the server through `/api/tickets/issue` or the delivery pipeline. Their credential is derived from a server-only secret and the ticket id, so the server can rebuild it; the database still stores only the hash. A lost issue or batch response is retried with the same request and returns the same ticket. Older tickets keep working and are labelled as older; to email one, replace it. Without the secret, issuing shows "Ticket issuing is not set up on this server yet." and existing tickets keep working.
 - **One delivery pipeline:** single-ticket email and bulk email both go through `/api/tickets/email`, which records each delivery before calling Resend, uses the delivery ID as the provider idempotency key and re-sends an identical message on retry. Attendee details can email the current ticket again without replacing it. "Email attempts" shows each delivery's latest status (accepted by the email service, unconfirmed, not sent with the reason, waiting) alongside older receipts.
