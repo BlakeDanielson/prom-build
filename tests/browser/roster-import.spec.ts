@@ -54,6 +54,14 @@ async function workspace(page: Page, people: Person[]) {
         .map((key) => [key, row[key as keyof Person]]),
     );
   await page.route('**/api/tickets/email', (r) => r.fulfill({ json: { available: true } }));
+  await page.route('**/api/tickets/issue', (r) =>
+    r.fulfill({
+      json:
+        r.request().method() === 'GET'
+          ? { available: true }
+          : { ticketId: '50000000-0000-4000-8000-000000000001', credential },
+    }),
+  );
   await page.route('**/rest/v1/**', async (r) => {
     const url = new URL(r.request().url()),
       name = url.pathname.split('/').pop()!;
@@ -155,7 +163,6 @@ async function workspace(page: Page, people: Person[]) {
             })),
         },
       });
-    if (name === 'issue_ticket') return r.fulfill({ json: { id: 'ticket', credential } });
     return r.fulfill({ json: [] });
   });
   await page.goto('/organizer');

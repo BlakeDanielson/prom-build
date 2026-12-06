@@ -8,7 +8,7 @@ Updated December 2, 2026. Application release: `1a4a92b2cb7821aae2c2060e452277c5
 
 - `/`: synthetic family registration, agreements, messages and demo attendance; resets on refresh.
 - `/organizer`: Supabase password authentication, organization membership, saved events (1–200 attendees), validated CSV import, Overview/Attendees/Team/Activity/read-only Settings navigation.
-- Attendee details group ticket issuance, PNG/print, replacement/revocation and attendance history. Raw ticket credentials are shown once.
+- Attendee details group ticket issuance, PNG/print, replacement/revocation, ticket email and attendance history. New tickets are issued by the server and can be emailed again; older tickets (before the December 6 change) are shown once and must be replaced to be emailed.
 - `/door`: named expiring event-scoped volunteer passes; focused scan → confirm → saved → next flow. Camera, local image decoding, pasted credential and roster lookup are supported.
 - Attendance writes enforce authorization, locking, expected versions and idempotency. Checkout is final; offline writes are blocked. Retry state does not survive a forced tab close.
 
@@ -30,10 +30,12 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 
 ## Next work
 
-1. Rehearse the new layout on an iPhone and record outcomes; fix any observed usability defects.
-2. Rehearse ticket email/printing with the pilot organizer, then build audited attendance corrections. Confirm whether the pilot can use the organizer’s existing agreements.
-3. If parent texts are in scope, add verified contacts/consent and a transactional notification outbox with delivery/retry handling.
-4. Complete operational readiness, audited corrections, paper reconciliation and retention and realistic multi-device venue testing before a real event.
+1. **Ticket delivery pipeline and bulk ticket email (built; migration applied; needs `TICKET_CREDENTIAL_SECRET` in Vercel, then deploy):** one server-side issue-and-email path with server-recoverable ticket credentials, used by single and bulk email now and by online checkout later.
+2. **Apple and Google Wallet passes:** "Add to Wallet" in the ticket email and on the mobile ticket page, built on that delivery path. Needs an Apple Pass Type ID certificate and a Google Wallet issuer account as server-only configuration.
+3. **Online checkout (Stripe):** a buyer pays and their ticket is emailed immediately through the same delivery path.
+4. **Hosted Auth settings** for self-service sign-up and password reset (sign-ups allowed, email confirmation on, custom SMTP, `/organizer` redirect URL), then a fresh sign-up test against production.
+5. **Physical rehearsal** on iPhone and Android: door scanning (including ending a session during a scan lookup), ticket email and printing, with the pilot organizer where possible.
+6. **Before a real event:** operational readiness, retention, realistic multi-device venue testing and a Supabase plan that does not pause when idle. Parent texts, if ever in scope, need verified contacts, consent and a notification outbox.
 
 Use the [roadmap](platform-plan.md) for scope, [decisions](decisions.md) for constraints, [live workspace](live-workspace.md) for implementation details, and [development guide](development.md) to start a new checkout.
 
@@ -116,7 +118,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Attendee corrections — December 4, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database (see [live workspace](live-workspace.md)). Migration `20261206000000_attendee_corrections.sql` adds `attendee_changes` and `edit_attendee`. The attendee page has an Attendee details card with "Edit name or roster ID", an optional note and an edit history. A lost response can be retried with the same request or settled by "Check whether it saved"; navigation stays locked until it is. A change from another device keeps the organizer's draft and shows the saved values. See [decisions](decisions.md).
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). The migration is applied to the hosted database (see [live workspace](live-workspace.md)). Migration `20261206000000_attendee_corrections.sql` adds `attendee_changes` and `edit_attendee`. The attendee page has an Attendee details card with "Edit name or roster ID", an optional note and an edit history. A lost response can be retried with the same request or settled by "Check whether it saved"; navigation stays locked until it is. A change from another device keeps the organizer's draft and shows the saved values. See [decisions](decisions.md).
 
 Rollout: apply the migration before or with the UI. Without it, the card shows "Edit history unavailable" and editing stays disabled; nothing else is affected. The migration only adds objects, so it does not need a scanner pause.
 
@@ -126,7 +128,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Attendee withdrawal — December 4, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261207000000_attendee_withdrawal.sql` adds `attendees.withdrawn_at`, the append-only `attendee_withdrawals` history and `set_attendee_withdrawn`. The attendee page has a Withdraw card: confirm with an optional note, and the person's active ticket is revoked, they leave the door list and their place is freed. "Restore attendee" brings them back if there is room; their old ticket stays revoked and a new one must be issued. People who have checked in (inside or departed) cannot be withdrawn. The roster shows "N of capacity places used · M withdrawn" and lists withdrawn people in a collapsed Withdrawn section. Ticket batches skip them, the overview and closeout export leave them out, and the door, ticket and correction screens explain a refusal in plain words. Adding or importing a withdrawn person's roster ID is refused with advice to restore them. See [decisions](decisions.md).
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). The migration is applied to the hosted database. Migration `20261207000000_attendee_withdrawal.sql` adds `attendees.withdrawn_at`, the append-only `attendee_withdrawals` history and `set_attendee_withdrawn`. The attendee page has a Withdraw card: confirm with an optional note, and the person's active ticket is revoked, they leave the door list and their place is freed. "Restore attendee" brings them back if there is room; their old ticket stays revoked and a new one must be issued. People who have checked in (inside or departed) cannot be withdrawn. The roster shows "N of capacity places used · M withdrawn" and lists withdrawn people in a collapsed Withdrawn section. Ticket batches skip them, the overview and closeout export leave them out, and the door, ticket and correction screens explain a refusal in plain words. Adding or importing a withdrawn person's roster ID is refused with advice to restore them. See [decisions](decisions.md).
 
 Rollout: apply the migration before deploying the UI. The new workspace reads `withdrawn_at`, so against an unmigrated database the roster fails to load. The old UI keeps working against the migrated database. The migration replaces `door_snapshot`, `issue_ticket_batch`, `export_attendance` and the capacity trigger in place and adds insert triggers; no scanner pause is needed.
 
@@ -136,7 +138,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Event editing, archiving and retry-safe creation — December 4, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261208000000_event_management.sql` adds `events.version`, `events.archived_at`, `events.create_request`, the append-only `event_changes` history, and `create_event`, `update_event` and `set_event_archived`.
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). The migration is applied to the hosted database. Migration `20261208000000_event_management.sql` adds `events.version`, `events.archived_at`, `events.create_request`, the append-only `event_changes` history, and `create_event`, `update_event` and `set_event_archived`.
 
 - **Creating:** the form calls `create_event` with a request ID. If the response is lost, the form locks and offers "Retry saving this event", which returns the event already made instead of a second one. Cancelling after an unconfirmed save reloads the event list.
 - **Editing:** Settings → Event details edits the name, date, venue and attendee limit with an optional note. A stale form is refused and the draft kept, showing what another device saved. The limit cannot go below the attendees on the roster (withdrawn people excluded). Scanners and tickets show changes at their next read. Ticket emails already sent keep the old date.
@@ -151,7 +153,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Bulk admission clearance — December 4, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261209000000_admission_batches.sql` adds the append-only `admission_batches` table, `admission_reviews.batch_id` and `clear_admission_batch`.
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). The migration is applied to the hosted database. Migration `20261209000000_admission_batches.sql` adds the append-only `admission_batches` table, `admission_reviews.batch_id` and `clear_admission_batch`.
 
 The Attendees tab has an Admission clearance card showing how many people need review, are cleared or are on hold. "Clear several attendees" lists only active people who still need review, with a search box, "Select all shown" and "Clear selection". The organizer must enter a review note and tick "I have verified the required permissions for each selected attendee through our event's process." Saving gives each person their own cleared review with that note. Anyone whose review changed after the list loaded, who was put on hold or cleared elsewhere, or who was withdrawn is skipped and named in the result; nobody's hold is overridden. If the response is lost the card locks the workspace tabs and offers "Retry this same batch", which returns the original result instead of reviewing anyone twice. People on hold must be reviewed individually. Archived events refuse batches (`P0004`).
 
@@ -161,7 +163,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Organizer accounts: password reset, sign-up and co-organizer invitations — December 5, 2026
 
-UI not deployed; on branch `claude/jolly-cannon-xu2erm`. Migrations `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql` are applied to the hosted database; see the live workspace for evidence.
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). Migrations `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql` are applied to the hosted database; see the live workspace for evidence.
 
 - **Password reset:** "Forgot your password?" on the sign-in card sends a Supabase reset link back to `/organizer`. The answer is the same whether or not the account exists, and the button waits 60 seconds before another send. The link opens "Choose a new password" before the workspace; "Not now" leaves the organizer signed in. Expired or used links show a plain message and the reset form, and the error is removed from the address. Dashboard invitation links (`type=invite`) also ask for a password first. Rate limits, weak or reused passwords and expired sign-ins have plain messages.
 - **Sign-up:** "Create an organizer account" asks for an email and a 12-character password, then shows "Check your email" with a resend button (60-second wait). Signing in before confirming offers a fresh confirmation link. If public sign-up is turned off in Supabase Auth, the form says new accounts are not open. Families and door volunteers still never need accounts.
@@ -180,7 +182,7 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Event lead assignment — December 5, 2026
 
-UI not deployed. Migration `20261212000000_event_leads.sql` is applied to the hosted database (December 5, 2026; see [live workspace](live-workspace.md#event-lead-and-attendee-email-migrations--december-5-2026)).
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). Migration `20261212000000_event_leads.sql` is applied to the hosted database (December 5, 2026; see [live workspace](live-workspace.md#event-lead-and-attendee-email-migrations--december-5-2026)).
 
 - **Team tab → "Event leads for …":** lists the organization's active organizers with "Event lead" or "Not a lead", names the current leads, and warns when an event has none. Managers choose "Make lead" or "Remove lead" and confirm in a short prompt that says what a lead can do. An unanswered save keeps the change pending with "Retry this same change"; assigning or removing twice is safe, so the retry cannot double-apply. Other team and attendee changes wait while a save is unresolved. Organizers who do not manage see the leads and "Ask a manager to add or remove a lead." The last 20 lead changes are listed under "Event lead history".
 - **Database:** `event_leads(p_event)` (any active organizer of the event's organization) and `set_event_lead(p_event, p_user, p_lead)` (managers only), with `saved`/`unchanged` outcomes. Only active organizers of that organization can be leads. Changes lock the organization row like other team changes, and every change is appended to `event_lead_changes` (who, whom, when, why). Lead rows and history are not readable directly.
@@ -194,13 +196,28 @@ Local verification on Node 22: formatting, lint (0 errors), typecheck, build, al
 
 ## Roster import with column mapping and attendee email — December 5, 2026
 
-UI not deployed. Migration `20261213000000_attendee_email.sql` is applied to the hosted database (December 5, 2026).
+UI deployed December 6, 2026 (PR #24; [live workspace](live-workspace.md#december-6-2026-release--pr-24)). Migration `20261213000000_attendee_email.sql` is applied to the hosted database (December 5, 2026).
 
 - **Import:** "Import roster" now takes a CSV file (or pasted text) from any spreadsheet or school system. The organizer sees each column with sample values, confirms the suggested Roster ID, Name (or First plus Last name) and optional Contact email columns, then reviews a preview showing new, already saved and skipped rows and every problem with its spreadsheet row number. Semicolon and tab files, BOM, CRLF, blank rows, duplicate headers, UTF-16 and older Windows exports are handled; workbooks are refused with advice. The old `external_id,name` format skips the column step. See [live workspace](live-workspace.md#csv-column-mapping-and-attendee-email--december-5-2026).
 - **Attendee email:** an optional, organizer-only contact email, set by import, Add attendee or "Edit name, roster ID or email" (audited in the edit history). Re-imports never change a saved attendee; a different email in the file is reported. Ticket email prefills the recipient from it and still needs explicit confirmation. It is labelled as an address an organizer entered, not a verified guardian contact; there is no SMS, messaging consent or automatic sending. It is not in door, scanner, mobile-ticket or problem-report data, nor in the closeout CSV.
 
-Not included: bulk ticket email (next), choosing a header row below title rows, importing .xlsx directly, and updating saved attendees from a file.
+Not included: choosing a header row below title rows, importing .xlsx directly, and updating saved attendees from a file.
 
 Local verification on Node 22: formatting, lint (0 errors, 31 existing warnings), typecheck, build, all 54 unit/database tests (including new parser/mapping tests for odd and hostile files and a new embedded-PostgreSQL email test for validation, audit history, replay, stale forms, isolation, archived events and absence from door, ticket, mobile, batch and export responses) and all 102 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
 
-After merging event lead assignment and roster column mapping into one branch, the combined tree passed formatting, lint (0 errors), typecheck, build, all 56 unit/database tests (the migrations apply in order on embedded PostgreSQL) and all 108 desktop/mobile Chromium journeys. Both migrations were then applied to the hosted database in that order and checked with a rolled-back transaction; the UI is not yet deployed.
+After merging event lead assignment and roster column mapping into one branch, the combined tree passed formatting, lint (0 errors), typecheck, build, all 56 unit/database tests (the migrations apply in order on embedded PostgreSQL) and all 108 desktop/mobile Chromium journeys. Both migrations were then applied to the hosted database in that order and checked with a rolled-back transaction; the UI shipped in PR #24 on December 6, 2026.
+
+## Ticket delivery pipeline and bulk ticket email — December 6, 2026
+
+Not deployed. Migration `20261214000000_ticket_delivery.sql` is applied to the hosted database (December 6, 2026); the new server variable `TICKET_CREDENTIAL_SECRET` is **not yet set** in Vercel. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026) for the rollout order.
+
+- **Recoverable tickets:** new tickets (single, replacement, print batch, email) are issued by the server through `/api/tickets/issue` or the delivery pipeline. Their credential is derived from a server-only secret and the ticket id, so the server can rebuild it; the database still stores only the hash. A lost issue or batch response is retried with the same request and returns the same ticket. Older tickets keep working and are labelled as older; to email one, replace it. Without the secret, issuing shows "Ticket issuing is not set up on this server yet." and existing tickets keep working.
+- **One delivery pipeline:** single-ticket email and bulk email both go through `/api/tickets/email`, which records each delivery before calling Resend, uses the delivery ID as the provider idempotency key and re-sends an identical message on retry. Attendee details can email the current ticket again without replacing it. "Email attempts" shows each delivery's latest status (accepted by the email service, unconfirmed, not sent with the reason, waiting) alongside older receipts.
+- **Bulk email:** Attendees → "Email tickets…". All attendees or a chosen set; a preview of new-ticket, existing-ticket and skipped groups with reasons and each attendee's latest email status; shared addresses (siblings) flagged; an optional "Re-send" choice; one confirmation; live per-attendee progress. Lost responses offer "Retry this same send"; provider rate limits pause the send ("Resume sending"); after a reload, "Resume unfinished sends" continues from the saved deliveries. Never-sent queued emails can be discarded. The 1,000-per-organization daily limit is shown and enforced.
+- **Checkout readiness:** the pipeline takes a source and an idempotency key and runs every check in the database, so a future payment webhook can call it with its own authority; see "How checkout will plug in" in [decisions](decisions.md). No payment, order or checkout feature exists.
+
+Not included: delivery/bounce webhooks (acceptance is still the only positive status), automatic background sending or scheduling across days, an account-wide provider budget, retention of delivery records, and showing an emailed ticket's QR again in the workspace.
+
+Limits to know: Resend's free plan allows 100 emails a day (3,000 a month) and about 5 API requests a second, shared across every app using that Resend team (checked December 6, 2026). A 200-attendee send needs a paid plan or several days; the pause/resume flow handles the daily cap.
+
+Local verification on Node 22 (v22.23.5): formatting, lint (0 errors, 31 existing warnings), typecheck, production build, all 62 unit/database tests (new: credential derivation and rotation, message escaping and optional extra links, the delivery and issue routes with authorization, idempotent replay, identical retry payloads, uncertain, refused and 429 handling, the bulk preview planner, and an embedded-PostgreSQL test for recoverable issuance, delivery records, replay, isolation, withdrawn, departed, archived and revoked refusals, the retry window, limits and absence of email/delivery data from volunteer, door and bearer responses) and all 114 desktop/mobile Chromium journeys (new: bulk preview with shared addresses and skip reasons, a lost send response with one retry, resume after reload, and a 429 pause and resume). Browser responses and the email provider are mocked; no hosted migration, real email or physical-device test was performed.
