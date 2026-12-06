@@ -283,7 +283,7 @@ Runtime logs after the run contained only `schoolstub_problem` lines produced by
 
 ## Ticket delivery pipeline — December 6, 2026
 
-Migration `20261214000000_ticket_delivery.sql` was applied to the hosted project on December 6, 2026 as `20261206013959_ticket_delivery` (MCP-applied version; do not replay the file). `TICKET_CREDENTIAL_SECRET` has **not** yet been added to Vercel; the owner adds it before the matching UI is deployed. The deployed UI keeps working against the migrated database: it uses the unchanged `issue_ticket`, `issue_ticket_batch` and `prepare/accept_ticket_email` functions.
+Migration `20261214000000_ticket_delivery.sql` was applied to the hosted project on December 6, 2026 as `20261206013959_ticket_delivery` (MCP-applied version; do not replay the file). The owner then added `TICKET_CREDENTIAL_SECRET` to Vercel Production (sensitive), and the matching UI shipped in PR #27 the same day (release evidence below). Before that release, the previous UI kept working against the migrated database through the unchanged `issue_ticket`, `issue_ticket_batch` and `prepare/accept_ticket_email` functions.
 
 Before applying: 32 tickets (27 active), 2 ticket email receipts, 35 attendees, 17 attendance log rows, 1 active organizer; every function the migration depends on (`organizer`, `attendance_state`, `refuse_archived`, `refuse_withdrawn`, `limit_organization_email`, `issue_ticket`) present; `service_role` has usage on `nightlight_private`.
 
@@ -302,3 +302,15 @@ Afterward the ticket checksum and every count matched the before state, no ticke
 **Rollout:** (1) check the hosted migration history and apply the migration once; (2) add `TICKET_CREDENTIAL_SECRET` to Production; (3) deploy the UI. Against an unmigrated database, issuing returns "Ticket not confirmed" and email history is unavailable; without the secret, issuing and email show their setup states while existing tickets, printing of already-shown tickets and the door keep working. After deploying, issue a fictional ticket, scan it, email it to an authorized test recipient, re-send it and confirm the same link arrives; then run a small bulk send to fictional attendees.
 
 **Rollback:** redeploying the previous UI works against the migrated database (it uses the old functions, which issue older-style tickets). Keep delivery records; remove email configuration to stop sending.
+
+### Release — PR #27, December 6, 2026
+
+PR #27 merged `claude/jolly-cannon-xu2erm` (head `727898f`, which also merged main's public-site rebuild from #25 without conflicts) into main as `a094de8720421ff73290cd8d89faa4ef4d5e5f6e` after exact-head GitHub Actions `verify` and `public-site` jobs and both Vercel preview builds passed. Before opening it, the merged tree passed locally: formatting, lint (0 errors, 31 existing warnings), typecheck, all 62 unit/database tests, build, all 114 desktop/mobile Chromium journeys, and the public-site tests and build. The release ran no migration.
+
+Production deployment `dpl_73tb2aQZrYEinpEyGCpwhH41DbMc` is READY for that SHA and serves app.schoolstub.com, the `*.schoolstub.com` wildcard and prom-build.vercel.app. Immutable hostname: `prom-build-8m8re7ckj-blakejdanielson-gmailcoms-projects.vercel.app`. Previous production (rollback reference): `dpl_BsEowy5Qysw7WZ1CcKgsrRxvNHjL` at `dfedd58`; it is compatible with the migrated schema, but tickets it issues are the older, non-recoverable kind.
+
+On production, `GET /api/tickets/issue` and `GET /api/tickets/email` both return `{"available":true}`. The issue route exists only in this release and reports available only when the credential secret is configured, so this confirms that production reads `TICKET_CREDENTIAL_SECRET`. The secret's value was never displayed or logged.
+
+Hosted regression: the full browser suite ran against the production bundle at `https://app.schoolstub.com` with mocked database, auth and email traffic, so no real records changed and nothing was sent. 110 passed and 4 skipped (the branded-site tests that need the local fictional host fixture). The camera-session journey that failed once in the #24 run passed this time. Runtime errors after the run contained only `schoolstub_problem` reports from the suite's deliberate failures, for the fictional test event, tagged release `a094de8`; there were no errors from the ticket routes and no server errors.
+
+Not yet performed: issuing and emailing a real recoverable ticket to an authorized test inbox, re-sending it to confirm the same link arrives, a small real bulk send, and physical-device scanning of a recoverable ticket. These are the first steps of the next physical rehearsal. Resend's free plan allows 100 emails per day and 3,000 per month, shared with every other sender on the account.

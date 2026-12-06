@@ -30,7 +30,7 @@ Local validation passes typecheck, production build, 16 unit/database tests and 
 
 ## Next work
 
-1. **Ticket delivery pipeline and bulk ticket email (built; migration applied; needs `TICKET_CREDENTIAL_SECRET` in Vercel, then deploy):** one server-side issue-and-email path with server-recoverable ticket credentials, used by single and bulk email now and by online checkout later.
+1. **First real ticket email (pipeline deployed December 6, 2026):** issue a recoverable ticket for a fictional attendee, email it to an authorized test inbox, re-send it and confirm the same link arrives, scan it on a phone, then run a small bulk send. Resend's free plan caps sending at 100 emails per day, shared across the account; upgrade before a real event's bulk send.
 2. **Apple and Google Wallet passes:** "Add to Wallet" in the ticket email and on the mobile ticket page, built on that delivery path. Needs an Apple Pass Type ID certificate and a Google Wallet issuer account as server-only configuration.
 3. **Online checkout (Stripe):** a buyer pays and their ticket is emailed immediately through the same delivery path.
 4. **Hosted Auth settings** for self-service sign-up and password reset (sign-ups allowed, email confirmation on, custom SMTP, `/organizer` redirect URL), then a fresh sign-up test against production.
@@ -209,7 +209,7 @@ After merging event lead assignment and roster column mapping into one branch, t
 
 ## Ticket delivery pipeline and bulk ticket email — December 6, 2026
 
-Not deployed. Migration `20261214000000_ticket_delivery.sql` is applied to the hosted database (December 6, 2026); the new server variable `TICKET_CREDENTIAL_SECRET` is **not yet set** in Vercel. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026) for the rollout order.
+Deployed December 6, 2026 in PR #27 (production `dpl_73tb2aQZrYEinpEyGCpwhH41DbMc`, commit `a094de8`). Migration `20261214000000_ticket_delivery.sql` was applied to the hosted database first, and `TICKET_CREDENTIAL_SECRET` is set in Vercel Production; production reports both ticket issuing and email as available. No real ticket has been emailed through the new pipeline yet. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026) for the evidence.
 
 - **Recoverable tickets:** new tickets (single, replacement, print batch, email) are issued by the server through `/api/tickets/issue` or the delivery pipeline. Their credential is derived from a server-only secret and the ticket id, so the server can rebuild it; the database still stores only the hash. A lost issue or batch response is retried with the same request and returns the same ticket. Older tickets keep working and are labelled as older; to email one, replace it. Without the secret, issuing shows "Ticket issuing is not set up on this server yet." and existing tickets keep working.
 - **One delivery pipeline:** single-ticket email and bulk email both go through `/api/tickets/email`, which records each delivery before calling Resend, uses the delivery ID as the provider idempotency key and re-sends an identical message on retry. Attendee details can email the current ticket again without replacing it. "Email attempts" shows each delivery's latest status (accepted by the email service, unconfirmed, not sent with the reason, waiting) alongside older receipts.
