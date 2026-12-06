@@ -2,6 +2,8 @@
 
 Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
 
+Deployment note, December 6, 2026: production serves `dfedd58` (PR #24, Vercel `dpl_BsEowy5Qysw7WZ1CcKgsrRxvNHjL`), so the sections below marked "UI not deployed" are now deployed. None of the December 4–5 features has hosted human or physical-device acceptance yet; the [Cedar Ridge mock prom](rehearsals/cedar-ridge-mock-prom/README.md) is the planned run. Hosted Auth still has sign-ups off.
+
 Updated December 2, 2026. Application release: `1a4a92b2cb7821aae2c2060e452277c5ac08f37a` (PR #13). This page describes implementation; deployment and device evidence are labeled separately.
 
 ## Working application
