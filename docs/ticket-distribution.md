@@ -26,7 +26,7 @@ Server environment variables (production only until an isolated staging provider
 - `RESEND_API_KEY`: sending key for the approved Resend account/domain.
 - `TICKET_EMAIL_FROM`: verified sender, for example `Schoolstub <tickets@example.test>` (fictional example).
 - `TICKET_APP_ORIGIN`: canonical HTTPS origin, without a trailing slash, used in emailed links.
-- `TICKET_CREDENTIAL_SECRET` (and optional `TICKET_CREDENTIAL_KEY_VERSION`): derives recoverable ticket credentials; required for issuing and email. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026-not-applied).
+- `TICKET_CREDENTIAL_SECRET` (and optional `TICKET_CREDENTIAL_KEY_VERSION`): derives recoverable ticket credentials; required for issuing and email. See [live workspace](live-workspace.md#ticket-delivery-pipeline--december-6-2026).
 
 Without all required configuration, the UI says email is not configured and the server returns 503 without contacting the provider. Printing and link copying remain available. Do not put real secrets in `.env.example`, commits, chat or browser code. Configure through the hosting provider's secret inputs. Disable email click tracking for bearer links and verify that the provider preserves URL fragments; no analytics/tracking should be added to ticket pages.
 
