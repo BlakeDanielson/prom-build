@@ -8,7 +8,7 @@ Schoolstub serves after-prom organizers, door volunteers and families. The publi
 
 ## Code map
 
-- `public-site/`: standalone marketing site at schoolstub.com, separate Vercel deployment root. The platform uses app.schoolstub.com.
+- `public-site/`: standalone Astro marketing site at schoolstub.com, separate Vercel deployment root with its own `package.json`. See `public-site/README.md` and `docs/public-site-plan.md`. The platform uses app.schoolstub.com.
 
 - `app/page.tsx`, `lib/demo.ts`: synthetic family/organizer demo at `/`.
 - `app/organizer/`: authenticated event workspace, attendee tickets/history, shared scanner.

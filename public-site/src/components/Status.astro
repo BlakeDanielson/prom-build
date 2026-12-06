@@ -1,0 +1,5 @@
+---
+const { kind = 'dev' } = Astro.props;
+---
+
+<span class={`status status-${kind}`}>{kind === 'live' ? 'Works today' : 'In development'}</span>

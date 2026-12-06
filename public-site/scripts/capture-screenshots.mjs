@@ -83,6 +83,20 @@ async function mock(context) {
       attendees: roster,
       admission_reviews: roster.map((p) => ({ attendee_id: p.id, status: p.admission_status, version: 1 })),
       tickets: roster.slice(0, 12).map((p) => ({ attendee_id: p.id })),
+      attendance_log: roster
+        .filter((p) => p.checked_in_at)
+        .flatMap((p, i) => [
+          { id: `in-${i}`, attendee_id: p.id, action: 'check_in', actor_label: i % 2 ? 'Door 2 · Priya' : 'Door 1 · Marcus', recorded_at: p.checked_in_at, ticket_id: 't' },
+          ...(p.checked_out_at
+            ? [{ id: `out-${i}`, attendee_id: p.id, action: 'check_out', actor_label: 'Door 1 · Marcus', recorded_at: p.checked_out_at, ticket_id: 't' }]
+            : []),
+        ])
+        .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))
+        .slice(0, 6),
+      volunteer_passes: [
+        { id: 'p1', label: 'Door 1 · Marcus', expires_at: '2027-04-25T12:00:00Z', revoked_at: null, created_at: '2027-04-20T18:00:00Z' },
+        { id: 'p2', label: 'Door 2 · Priya', expires_at: '2027-04-25T12:00:00Z', revoked_at: null, created_at: '2027-04-20T18:00:00Z' },
+      ],
       'rpc/door_snapshot': snapshot,
       'rpc/mobile_ticket': {
         name: roster[2].name,
@@ -98,9 +112,13 @@ async function mock(context) {
   });
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
+    : {},
+);
 async function session(device, run) {
-  const context = await browser.newContext({ ...device, deviceScaleFactor: 2 });
+  const context = await browser.newContext({ ...device, deviceScaleFactor: 2, timezoneId: 'America/Denver', locale: 'en-US' });
   await mock(context);
   const page = await context.newPage();
   if (debug) page.on('pageerror', (e) => console.log('pageerror', e.message));

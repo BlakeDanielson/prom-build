@@ -1,6 +1,6 @@
 # Public site plan (schoolstub.com)
 
-December 6, 2026. A plan, not a record of work done. Nothing here is built or deployed. The current site is described in [public-site/README.md](../public-site/README.md) and [public-site hosting](public-site-hosting.md).
+December 6, 2026. Phase 1 is built on a branch and not yet merged or released to schoolstub.com; see Status below. The site is described in [public-site/README.md](../public-site/README.md) and [public-site hosting](public-site-hosting.md).
 
 ## Decisions from Blake (December 6, 2026)
 
@@ -11,7 +11,13 @@ December 6, 2026. A plan, not a record of work done. Nothing here is built or de
 - **Competitors:** no named comparisons on the site until features catch up.
 - **Build:** multi-page site with a real contact form and privacy-friendly analytics.
 - **Sequence:** phased, core pages first.
-- **Pricing:** not decided. The pricing section waits on Blake.
+- **Pricing:** not decided. Blake is weighing a per-ticket fee against an annual fee. The site says pricing is not set.
+- **Online sales:** Blake confirmed checkout will be ready for spring 2027 events, so the site leads with it, labelled "in development for spring 2027 events".
+- **Demo:** a guided demo, built after the next round of features lands.
+- **Technology:** Astro, a static site generator, with one Vercel function for the contact form.
+- **Legal:** drafts are kept in `public-site/legal-drafts/` for review by a lawyer before publication.
+- **Founder photo:** skipped for now.
+- **Contact address:** a schoolstub.com address. The site uses blake@schoolstub.com until a general alias is created.
 
 ## Why change the site
 
@@ -61,11 +67,22 @@ A public demo limited to deployed features, so a visitor can import a sample ros
 
 Year-free pages such as an after-prom check-in guide, a door volunteer one-pager, a roster template and a planning timeline. Honest comparison pages follow once the feature gap closes.
 
+## Status
+
+Phase 1 was built December 6, 2026 on branch `claude/funny-dirac-a0ujhb`: home, how it works, pilot, privacy and data, and about pages; real workspace screenshots with fictional data; contact form; analytics script; sitemap and sharing image. Local checks are recorded in the site README.
+
+Before release:
+
+1. Set `RESEND_API_KEY`, `CONTACT_FROM` and `CONTACT_TO` on the `schoolstub-site` Vercel project and send one test enquiry.
+2. Switch on Web Analytics for that project.
+3. Blake reads every page for accuracy and tone.
+4. Check the hosted preview on a real phone.
+5. Merge to `main`, which releases to schoolstub.com.
+
+The formal privacy policy and terms are published only after legal review.
+
 ## Open questions for Blake
 
-1. **Pricing model:** blocks the pricing section only.
-2. **Online sales timing:** leading with ticket sales invites buyers who need it this spring. Is checkout intended to be ready for an April 2027 pilot, or is the headline a longer-term promise?
-3. **Demo approach:** trim the existing synthetic demo to deployed features, or build a guided demo on the marketing site.
-4. **Site technology:** stay hand-written static pages, or move to a small static site generator. The form needs one server-side function either way, and the site's security policy must be loosened to allow the analytics script.
-5. **Legal review:** who reviews the privacy policy and terms before they are published.
-6. **Founder photo and contact address:** whether to show a photo, and whether to move from the current personal address to a schoolstub.com one.
+1. **Pricing model:** per ticket or annual. Blocks the pricing section only.
+2. **Contact alias:** which general address to create in Google Workspace (for example hello@schoolstub.com), so the site can stop using a personal one.
+3. **Reply promise:** the pilot page says enquiries get a reply within two working days. Confirm or change.

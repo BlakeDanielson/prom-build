@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PilotCta from '../components/PilotCta.astro';
+import { site } from '../site.mjs';
+---
+
+<Base
+  title="About"
+  description="Schoolstub is built in Denver by Blake Danielson for the parent committees who run after-prom. Why it exists and how to get in touch."
+>
+  <section class="page-head wrap">
+    <p class="eyebrow">About</p>
+    <h1>Built for the parents who stay up all night.</h1>
+  </section>
+  <section class="wrap prose">
+    <p>After-prom is one of the kindest things a school community does. Parents give up a night of sleep so a few hundred teenagers have somewhere safe and fun to be. Most committees run it with a spreadsheet, a clipboard at the door and a lot of trust.</p>
+    <p>I'm {site.founder}, and I'm building Schoolstub in Denver to make that night easier to run: who has a ticket, who is cleared to come in, who is inside right now, and who has left.</p>
+    <h2>How I'm going about it</h2>
+    <ul>
+      <li><strong>One pilot first.</strong> The first real event will be free, set up together, and rehearsed before the doors open.</li>
+      <li><strong>Honest about what exists.</strong> This site marks what works today and what is still in development. Nothing here is a mock-up: every product screen is the real application, shown with made-up names.</li>
+      <li><strong>Careful by default.</strong> The door never shows a check-in as saved unless it was. Records are corrected with a note, never quietly changed. We hold as little student information as the job needs.</li>
+    </ul>
+    <h2>Where it is going</h2>
+    <p>The goal is one place for the whole event: families buy tickets online, permission is collected, volunteers run the door, and parents get a text when their student arrives and leaves. Online ticket sales are in development now for spring 2027 events. Permission forms and parent texts follow.</p>
+    <h2>Get in touch</h2>
+    <p>Email <a href={`mailto:${site.email}`}>{site.email}</a> or use the form on the <a href="/pilot/">pilot page</a>. You will be talking to me.</p>
+  </section>
+  <PilotCta />
+</Base>

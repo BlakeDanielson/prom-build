@@ -1,0 +1,21 @@
+---
+// A real product screenshot in a browser or phone frame. Images are captured by
+// scripts/capture-screenshots.mjs from the organizer workspace with fictional data.
+import { Image } from 'astro:assets';
+const { src, alt, kind = 'browser', eager = false, caption } = Astro.props;
+---
+
+<figure class={`shot shot-${kind}`}>
+  <div class="shot-frame">
+    {kind === 'browser' && <div class="shot-bar" aria-hidden="true"><i /><i /><i /></div>}
+    <Image
+      src={src}
+      alt={alt}
+      widths={kind === 'browser' ? [640, 960, 1280, 1920] : [320, 480, 780]}
+      sizes={kind === 'browser' ? '(max-width: 900px) 92vw, 640px' : '(max-width: 900px) 60vw, 300px'}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+    />
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
