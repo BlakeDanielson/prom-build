@@ -931,7 +931,9 @@ export default function Workspace() {
                       )}
                       {importing && !archived && (
                         <RosterImport
-                          key={active.id}
+                          // Sibling keys must be unique: a key shared with TicketBatch left a closed
+                          // importer on screen, frozen mid-import (Cedar Ridge rehearsal, Dec 2026).
+                          key={`import-${active.id}`}
                           db={db}
                           eventId={active.id}
                           capacity={active.capacity}
@@ -955,7 +957,7 @@ export default function Workspace() {
                       )}
                       {!archived && (
                         <TicketBatch
-                          key={active.id}
+                          key={`tickets-${active.id}`}
                           db={db}
                           eventId={active.id}
                           eventName={active.name}
@@ -1069,7 +1071,7 @@ export default function Workspace() {
                 {view === 'settings' && (
                   <>
                     <EventSettings
-                      key={active.id}
+                      key={`settings-${active.id}`}
                       db={db}
                       event={active}
                       activeAttendees={activeRoster.length}
@@ -1077,7 +1079,7 @@ export default function Workspace() {
                       onLockChange={setEventLocked}
                     />
                     <PublicationEditor
-                      key={active.id}
+                      key={`publication-${active.id}`}
                       db={db}
                       eventId={active.id}
                       organizationId={active.organization_id}
