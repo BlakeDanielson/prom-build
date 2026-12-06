@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { guardOf } from './session-guard';
 
 export type ApiResult = { ok: boolean; status: number; body: Record<string, any> };
 
@@ -16,6 +17,8 @@ export async function postServer(
   const { data, error } = await db.auth.getSession();
   if (error || !data.session)
     return { ok: false, status: 401, body: { message: 'Sign in again.' } };
+  // Throws, sending nothing, when another tab has since signed this browser into another account.
+  guardOf(db)?.check(path, `Bearer ${data.session.access_token}`);
   const response = await fetch(path, {
     method: 'POST',
     headers: {

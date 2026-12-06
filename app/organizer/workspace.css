@@ -53,6 +53,32 @@
   color: var(--live-muted);
   font-size: 13px;
 }
+.organizer-space-header .signed-in-as {
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--live-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.organizer-space-header .signed-in-as strong {
+  color: var(--live-ink);
+}
+.organizer-space-card.account-switched {
+  max-width: 640px;
+  margin: 32px auto;
+}
+.account-switched h1 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.account-switched button {
+  margin-top: 8px;
+}
+.account-switched-pending {
+  font-weight: 700;
+}
 .organizer-space .live-brand {
   display: flex;
   gap: 8px;
@@ -630,6 +656,19 @@
   }
   .organizer-space-header .live-brand {
     flex: 1;
+    font-size: 22px;
+  }
+  .organizer-space-header .signed-in-as {
+    max-width: 42vw;
+    font-size: 11px;
+  }
+  .organizer-space-header .signed-in-label {
+    display: none;
+  }
+  .organizer-space-card.account-switched {
+    margin: 16px;
+  }
+  .account-switched h1 {
     font-size: 22px;
   }
   .organizer-space-banner,
