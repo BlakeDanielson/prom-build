@@ -2,7 +2,13 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { workspaceClient } from '@/lib/live/client';
-import { readAuthRedirect, redirectMessage } from '@/lib/live/account';
+import {
+  addressWithoutAuth,
+  linkFailureCode,
+  readAuthRedirect,
+  redirectMessage,
+  signedInRedirectMessage,
+} from '@/lib/live/account';
 import { ChoosePassword, PasswordForm, SignInCard } from './account';
 import { validateEvent } from '@/lib/live/validation';
 import { attendeeEmail } from '@/lib/live/roster-import';
@@ -44,6 +50,9 @@ export default function Workspace() {
   const [choosing, setChoosing] = useState<'recovery' | 'invite' | null>(() =>
     redirect?.kind === 'recovery' || redirect?.kind === 'invite' ? redirect.kind : null,
   );
+  // A direct app link is verified once here before anything else is shown.
+  const [checkingLink, setCheckingLink] = useState(redirect?.kind === 'verify');
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const identity = useRef<string | null>(null);
   const [loadedUser, setLoadedUser] = useState<string | null>(null);
@@ -158,9 +167,7 @@ export default function Workspace() {
   useEffect(() => {
     // An error link leaves its code in the address; remove it so a reload does not repeat it.
     if (redirect?.kind !== 'error') return;
-    const url = new URL(window.location.href);
-    for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
-    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    window.history.replaceState(window.history.state, '', addressWithoutAuth(window.location.href));
   }, [redirect]);
   useEffect(() => {
     if (!db) return;
@@ -207,6 +214,34 @@ export default function Workspace() {
       alive = false;
       data.subscription.unsubscribe();
     };
+  }, [db, redirect]);
+
+  // Verifies a direct email link (token hash) exactly once, even when effects run twice.
+  const linkStarted = useRef(false);
+  useEffect(() => {
+    if (!db || redirect?.kind !== 'verify' || linkStarted.current) return;
+    linkStarted.current = true;
+    const { type, tokenHash } = redirect;
+    // The one-time token leaves the address before it is used, so it is never kept in history.
+    window.history.replaceState(window.history.state, '', addressWithoutAuth(window.location.href));
+    async function failed(code: string) {
+      const signedIn = await db!.auth
+        .getSession()
+        .then(({ data }) => !!data.session)
+        .catch(() => false);
+      if (signedIn) setNotice(signedInRedirectMessage(code));
+      else setLinkError(code);
+    }
+    (async () => {
+      // Let the client finish loading any saved session first, so it cannot replace the new one.
+      await db.auth.getSession();
+      const { data, error } = await db.auth.verifyOtp({ token_hash: tokenHash, type });
+      if (error || !data.session) return failed(linkFailureCode(error));
+      if (type === 'recovery' || type === 'invite') setChoosing(type);
+      else setNotice('Email confirmed. You are signed in.');
+    })()
+      .catch(() => failed('network'))
+      .finally(() => setCheckingLink(false));
   }, [db, redirect]);
 
   useEffect(() => {
@@ -503,11 +538,19 @@ export default function Workspace() {
         </section>
       ) : !ready ? (
         <p role="status">Checking your sign-in…</p>
+      ) : checkingLink ? (
+        <p role="status">Checking your email link…</p>
       ) : !user ? (
         <SignInCard
           db={db}
-          initialMode={redirect?.kind === 'error' ? 'reset' : 'signin'}
-          initialMessage={redirect?.kind === 'error' ? redirectMessage(redirect.code) : ''}
+          initialMode={redirect?.kind === 'error' || linkError ? 'reset' : 'signin'}
+          initialMessage={
+            linkError
+              ? redirectMessage(linkError)
+              : redirect?.kind === 'error'
+                ? redirectMessage(redirect.code)
+                : ''
+          }
         />
       ) : choosing ? (
         <ChoosePassword
