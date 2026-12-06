@@ -12,6 +12,8 @@ case "${1:-}" in
     ;;
   dev) npm run dev ;;
   check)
+    npm run format:check
+    npm run lint
     npm run typecheck
     npm test
     ;;
@@ -20,6 +22,8 @@ case "${1:-}" in
     unset BASE_URL
     export NEXT_PUBLIC_SUPABASE_URL=https://nightlight-test.supabase.co
     export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test_only
+    npm run format:check
+    npm run lint
     npm run typecheck
     npm test
     npm run build

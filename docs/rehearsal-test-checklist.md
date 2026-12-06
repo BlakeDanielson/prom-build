@@ -76,6 +76,8 @@ Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21), 
 - [ ] During P02's cleared new-arrival check-in, keep the camera running through Confirm and save. Present RECON-001 next; it must resolve without Start camera or Scan next ticket. In Check in mode it must say already checked in. Do not change direction automatically.
 - [ ] While confirmation or saving is active, show another QR. It must not replace the current attendee or create another write. An unresolved save must block every new action until settled.
 - [ ] Background/lock the phone, go offline and leave the scanner in separate checks. Camera must stop. Returning requires a deliberate Start camera; permission prompts depend on browser settings. Unresolved attendance must remain protected.
+- [ ] With the camera running and a confirmation open, weaken the connection without Airplane Mode (walk out of Wi-Fi range or block the network at the router). The roster, confirmation and camera must stay with a Reconnecting banner; it must clear on reconnect, and the roster must be withdrawn after about two minutes without one.
+- [ ] Open a mobile ticket, enable Airplane Mode and return to the page. The QR must remain, labelled as not re-checked, without name or event details.
 - [ ] Repeat on physical iPhone Safari and Android Chrome. Record any preview freeze, repeat prompt, accidental duplicate, focus/scroll issue and practical per-ticket time. Emulated Chromium passes do not count as physical acceptance.
 
 ### P01 — New arrival requires admission clearance
@@ -164,7 +166,7 @@ Printed QR tickets still use normal scanning. This section concerns attendance w
 |---|---|---|---|
 | S01 | [ ] | Physical phone public school/event pages, staff sign-in, expired/revoked context, two fictional schools with same slug, rename aliases and unpublish. | Correct public branding and only published fields; no school-host private routes; uncached unpublish; no cross-organization context access. Prior hosted SQL/public HTTP checks passed. |
 | O01 | [ ] | Confirm named pilot organizer, date, venue, size, lead, rules and promised modules. | Written scope and responsibilities; current 1–200 live capacity respected; no unsupported promises. |
-| O02 | [ ] | Organizer provisioning, lead assignment/removal, volunteer distribution and support escalation rehearsal. | Least necessary event access, independent second organizer can follow instructions; no secrets in support logs. |
+| O02 | [ ] | Organizer provisioning, in-app lead assignment/removal (Team tab, managers only), volunteer distribution and support escalation rehearsal. | Least necessary event access, independent second organizer can follow instructions; no secrets in support logs. |
 | O03 | [ ] | Agree retention/deletion, approved report/paper storage and access; implement missing operational tooling. | Policy and mechanisms tested with fictional data; preserve required audit evidence; no unapproved deletion. |
 | O04 | [ ] | Backup/restore drill and compatible deployment/database recovery. | Restore fictional data in an isolated environment, verify counts/history/authorization, measure recovery time. Never undo cancellation or revert to raw-log counting after adjustments. |
 | O05 | [ ] | Redacted error monitoring, alert ownership, provider failures, deployment/configuration failure and missing configuration. | Actionable support signal without secrets; setup state instead of synthetic fallback; documented escalation. Resolve/accept recorded security findings before launch. |

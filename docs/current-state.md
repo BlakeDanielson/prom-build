@@ -92,3 +92,115 @@ The separate fictional 20-person SSS event is prepared: roster imported, 18 clea
 The rehearsal exposed small form text and a trailing blank print page. The follow-up puts mobile roster actions below search so labels remain readable, uses 16px organizer/scanner fields (including readonly links) and page breaks only between ticket sections. Local PDF coverage checks 1, 2 and 20 tickets, Letter/A4 and hidden sharing controls. Physical Safari focus/zoom and native print retests remain required after deployment. No database or attendance behavior changes.
 
 Verification: Node 22 typecheck, production build, all 27 unit/database tests and all 66 desktop/mobile Chromium journeys passed. Browser responses and camera sources are synthetic. Changes are locally verified; production release evidence is recorded separately.
+
+## Scanner connection resilience and offline ticket display — December 4, 2026
+
+Not deployed; changes are on branch `claude/jolly-cannon-xu2erm`.
+
+- A failed attendance refresh no longer clears the scanner. The roster, an open confirmation and the camera stay, a Reconnecting banner shows the time of the displayed data, and retries back off (2/4/8 seconds, then every 10). After two minutes without a successful refresh the roster is withdrawn as before. Ended access and browser-reported offline still stop everything at once. The connection-failure notice clears on the next successful refresh.
+- The mobile ticket page shows the QR when offline or when its check fails, labelled as not re-checked and without card details. A database rejection still removes it.
+- Source is formatted with Prettier; ESLint runs with pre-existing findings as warnings. No behavior change from formatting.
+- No schema change.
+
+Local verification on Node 22: formatting check, lint (0 errors; 31 pre-existing warnings), typecheck, production build, all 27 unit/database tests and all 72 desktop/mobile Chromium journeys passed. New journeys cover a refresh failure with the camera running and a confirmation open, retry backoff, recovery, ended access, the two-minute withdrawal, and the ticket page offline, with a failed request, restored and revoked. Browser responses and camera sources are synthetic. No hosted, physical-phone or venue-network test was performed; the physical checklist item "go offline: camera must stop" still applies to Airplane Mode, and a new check for a weak-signal refresh failure is needed.
+
+## Problem reporting — December 4, 2026
+
+Not deployed; on branch `claude/jolly-cannon-xu2erm`. Scanner refresh, ticket lookup, save, recovery and recovery-storage failures, mobile-ticket check failures, email reservation/provider failures and unhandled script errors now produce a redacted `schoolstub_problem` log line through `/api/diagnostics` (client) or directly (email route). See [decisions](decisions.md) for exactly what is and is not recorded, and [testing and release](testing-and-release.md#problem-reports) for how to read them.
+
+Organizer workspace requests are covered at the database client: any failed call from roster import, admission review, tickets, reconciliation, publication, export or volunteer access is reported as `organizer.api` with the call name (for example `rpc.issue_ticket`). Wrong passwords and expired sign-ins are not reported; auth service failures are.
+
+Limits: there is no alerting; someone must search the logs or configure a log alert in the hosting account. The anonymous endpoint has no server-side rate limit beyond size and vocabulary checks. A device that never reconnects cannot deliver its reports.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 31 unit/database tests and all 72 desktop/mobile Chromium journeys passed. Tests assert the logged line and the browser payload exclude the pass, credential and attendee details. No hosted log search was performed.
+
+## Attendee corrections — December 4, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database (see [live workspace](live-workspace.md)). Migration `20261206000000_attendee_corrections.sql` adds `attendee_changes` and `edit_attendee`. The attendee page has an Attendee details card with "Edit name or roster ID", an optional note and an edit history. A lost response can be retried with the same request or settled by "Check whether it saved"; navigation stays locked until it is. A change from another device keeps the organizer's draft and shows the saved values. See [decisions](decisions.md).
+
+Rollout: apply the migration before or with the UI. Without it, the card shows "Edit history unavailable" and editing stays disabled; nothing else is affected. The migration only adds objects, so it does not need a scanner pause.
+
+Not included: deleting attendees and matching re-imports against previous roster IDs. Withdrawal and event editing are covered below.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 34 unit/database tests (including the new embedded-PostgreSQL edit test for authorization, replay, conflicts, duplicates, validation, append-only history and linked tickets/attendance) and all 74 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Attendee withdrawal — December 4, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261207000000_attendee_withdrawal.sql` adds `attendees.withdrawn_at`, the append-only `attendee_withdrawals` history and `set_attendee_withdrawn`. The attendee page has a Withdraw card: confirm with an optional note, and the person's active ticket is revoked, they leave the door list and their place is freed. "Restore attendee" brings them back if there is room; their old ticket stays revoked and a new one must be issued. People who have checked in (inside or departed) cannot be withdrawn. The roster shows "N of capacity places used · M withdrawn" and lists withdrawn people in a collapsed Withdrawn section. Ticket batches skip them, the overview and closeout export leave them out, and the door, ticket and correction screens explain a refusal in plain words. Adding or importing a withdrawn person's roster ID is refused with advice to restore them. See [decisions](decisions.md).
+
+Rollout: apply the migration before deploying the UI. The new workspace reads `withdrawn_at`, so against an unmigrated database the roster fails to load. The old UI keeps working against the migrated database. The migration replaces `door_snapshot`, `issue_ticket_batch`, `export_attendance` and the capacity trigger in place and adds insert triggers; no scanner pause is needed.
+
+Not included: deleting attendees, notifying the family, refunds, and withdrawing someone with attendance (use an attendance correction first if a check-in was a mistake).
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 36 unit/database tests (including the new embedded-PostgreSQL withdrawal test for checked-in refusal, replay, ticket revocation, door list, check-in/ticket/adjustment refusal, batch skip, export, capacity release and restore, roster-ID reuse, append-only history and organization isolation) and all 76 desktop/mobile Chromium journeys passed. The reconciliation upgrade test now applies later migrations after the reconciliation one, in order. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Event editing, archiving and retry-safe creation — December 4, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261208000000_event_management.sql` adds `events.version`, `events.archived_at`, `events.create_request`, the append-only `event_changes` history, and `create_event`, `update_event` and `set_event_archived`.
+
+- **Creating:** the form calls `create_event` with a request ID. If the response is lost, the form locks and offers "Retry saving this event", which returns the event already made instead of a second one. Cancelling after an unconfirmed save reloads the event list.
+- **Editing:** Settings → Event details edits the name, date, venue and attendee limit with an optional note. A stale form is refused and the draft kept, showing what another device saved. The limit cannot go below the attendees on the roster (withdrawn people excluded). Scanners and tickets show changes at their next read. Ticket emails already sent keep the old date.
+- **Archiving:** confirm with an optional note. Active volunteer links are turned off at once. Archived events take no new attendees, tickets, scans, adjustments, reviews, corrections, withdrawals, volunteer links or ticket emails; the database refuses them (`P0004`). Records, attendance history and the closeout export stay available, revoking a ticket stays possible, and interrupted requests can still be cancelled. Archiving is refused while the public event page is Published or Sold out. Archived events move to a collapsed "Archived events" list, and the workspace shows a banner and hides the scanner, roster changes, ticket controls and volunteer links. "Restore event" reopens it; earlier volunteer links stay off.
+- Direct updates to `events` by signed-in users are now refused. The existing column grant remains only so the capacity trigger can lock the row.
+
+Rollout: apply the migration before deploying the UI. Against an unmigrated database the new create form cannot save and Settings shows "Event history unavailable" with editing disabled. The old UI keeps working against the migrated database, including its direct event insert. No scanner pause is needed.
+
+Not included: deleting events, copying an event, changing an event's organization, or automatically changing the public page when archiving.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 37 unit/database tests (including the new embedded-PostgreSQL event test for replayed creation, validation, organization access, audited edits, stale forms, the roster-based limit, direct-update refusal, the public-page check, volunteer link revocation, read-only archives across nine writers, revocation and export after archiving, restore, append-only history and isolation) and all 78 desktop/mobile Chromium journeys passed. Changing an event's details no longer reloads its roster. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Bulk admission clearance — December 4, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. The migration is applied to the hosted database. Migration `20261209000000_admission_batches.sql` adds the append-only `admission_batches` table, `admission_reviews.batch_id` and `clear_admission_batch`.
+
+The Attendees tab has an Admission clearance card showing how many people need review, are cleared or are on hold. "Clear several attendees" lists only active people who still need review, with a search box, "Select all shown" and "Clear selection". The organizer must enter a review note and tick "I have verified the required permissions for each selected attendee through our event's process." Saving gives each person their own cleared review with that note. Anyone whose review changed after the list loaded, who was put on hold or cleared elsewhere, or who was withdrawn is skipped and named in the result; nobody's hold is overridden. If the response is lost the card locks the workspace tabs and offers "Retry this same batch", which returns the original result instead of reviewing anyone twice. People on hold must be reviewed individually. Archived events refuse batches (`P0004`).
+
+Not included: holding or resetting several people at once, uploading a list of cleared roster IDs, or showing each person's status in the roster list.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 39 unit/database tests (including the new embedded-PostgreSQL batch test for skips by reason, note trimming, replay and request-ID reuse, check-in after clearance, stale single reviews, validation, organization isolation, append-only history and archived events) and all 80 desktop/mobile Chromium journeys passed. Browser responses are synthetic. The hosted check was a rolled-back transaction; no physical-device test was performed.
+
+## Organizer accounts: password reset, sign-up and co-organizer invitations — December 5, 2026
+
+UI not deployed; on branch `claude/jolly-cannon-xu2erm`. Migrations `20261210000000_organization_signup.sql` and `20261211000000_organizer_invites.sql` are applied to the hosted database; see the live workspace for evidence.
+
+- **Password reset:** "Forgot your password?" on the sign-in card sends a Supabase reset link back to `/organizer`. The answer is the same whether or not the account exists, and the button waits 60 seconds before another send. The link opens "Choose a new password" before the workspace; "Not now" leaves the organizer signed in. Expired or used links show a plain message and the reset form, and the error is removed from the address. Dashboard invitation links (`type=invite`) also ask for a password first. Rate limits, weak or reused passwords and expired sign-ins have plain messages.
+- **Sign-up:** "Create an organizer account" asks for an email and a 12-character password, then shows "Check your email" with a resend button (60-second wait). Signing in before confirming offers a fresh confirmation link. If public sign-up is turned off in Supabase Auth, the form says new accounts are not open. Families and door volunteers still never need accounts.
+- **First organization:** a signed-in organizer with no organization sees "Set up your school or group" (and any invitations waiting for them). `create_organization` requires a confirmed email, makes the creator a manager, records the change, replays a lost request and allows 3 organizations per person. The event form opens afterwards. "Add another school or group" stays available.
+- **Co-organizers:** Team tab, and "Organizers for …" on the event list. Managers invite by email (optionally as manager), cancel, re-invite expired invitations, make or remove managers and remove organizers; anyone can leave. An organization always keeps an active manager. Invitations carry no secret: the invitee signs in or creates an account with that exact confirmed email and chooses Join or Decline on the event list. Invitations expire after 14 days. Limits: 25 active organizers, 20 open invitations and 30 new invitations a day per organization. A history lists the last 20 team changes.
+- **Invitation email:** when Resend is configured, saving an invitation emails it through `/api/organizers/invite-email`, which runs every check as the signed-in manager (no service-role key) and retries a lost send with the same provider idempotency key. Otherwise, or at any time, "Copy message" gives the same text. Limits: 3 emails per invitation and 30 per organization a day.
+- **Ticket email:** now also limited to 1,000 per organization per 24 hours, because anyone can create an organization.
+
+Removed organizers lose access at their next request. Volunteer links they created keep working until they expire or another organizer turns them off. Event leads are now assigned in the app; see below.
+
+Hosted Auth settings this needs (Supabase dashboard; not changed by migrations): allow new sign-ups, keep "Confirm email" on (invitations depend on confirmed addresses), set a custom SMTP sender (the built-in sender only reaches the project's team and is heavily rate-limited), and list `https://app.schoolstub.com/organizer` in the redirect URLs. Until then, reset and confirmation emails may not arrive and sign-up shows "New accounts are not open right now."
+
+Not included: changing your email address, deleting accounts, renaming organizations, per-event organizer access and single sign-on.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 45 unit/database tests (including new embedded-PostgreSQL tests for organization creation, legacy manager backfill, the organization email limit, invitations, joining, declining, cancellation, expiry, manager rules, removal, re-joining, invitation email reservation, limits and isolation, and unit tests for the invitation email route and link handling) and all 98 desktop/mobile Chromium journeys passed. Browser and Auth responses are synthetic; no real email was sent and no physical-device test was performed.
+
+## Event lead assignment — December 5, 2026
+
+UI not deployed. Migration `20261212000000_event_leads.sql` is applied to the hosted database (December 5, 2026; see [live workspace](live-workspace.md#event-lead-and-attendee-email-migrations--december-5-2026)).
+
+- **Team tab → "Event leads for …":** lists the organization's active organizers with "Event lead" or "Not a lead", names the current leads, and warns when an event has none. Managers choose "Make lead" or "Remove lead" and confirm in a short prompt that says what a lead can do. An unanswered save keeps the change pending with "Retry this same change"; assigning or removing twice is safe, so the retry cannot double-apply. Other team and attendee changes wait while a save is unresolved. Organizers who do not manage see the leads and "Ask a manager to add or remove a lead." The last 20 lead changes are listed under "Event lead history".
+- **Database:** `event_leads(p_event)` (any active organizer of the event's organization) and `set_event_lead(p_event, p_user, p_lead)` (managers only), with `saved`/`unchanged` outcomes. Only active organizers of that organization can be leads. Changes lock the organization row like other team changes, and every change is appended to `event_lead_changes` (who, whom, when, why). Lead rows and history are not readable directly.
+- **Leaving the organization ends lead rights.** When an organizer is removed, leaves, or is deactivated by an administrator, their lead rows for every event of that organization are removed in the same transaction and recorded as "membership ended". Re-joining restores nothing; a manager assigns the lead again. The migration also removes existing lead rows for people who are no longer active organizers (they already granted nothing, because every lead check also requires an active membership).
+- **Archived events:** no new leads (plain message; database code P0004). Removing a lead stays possible. Corrections stay refused on archived events as before; recovering or cancelling an interrupted correction is unchanged and stays open to its original organizer.
+- **Correction screen:** organizers who are not leads are told whom to ask ("Ask … to make the change, or ask a manager to make you a lead on the Team tab") instead of being sent to a platform administrator. A save refused because lead rights were removed meanwhile says so and keeps the request for resolution.
+
+Rollout: apply the migration before or with the UI. It only adds objects, a trigger on membership deactivation and a cleanup of stale lead rows, so no scanner pause is needed. Before applying, list current `event_leads` rows; afterward, confirm the intended leads in the Team tab. Without the migration, the Event leads card shows "Event leads unavailable" and the rest of the Team tab works.
+
+Local verification on Node 22: formatting, lint (0 errors), typecheck, build, all 47 unit/database tests (including a new embedded-PostgreSQL test for manager-only assignment, organization isolation, unknown events, non-member and inactive targets, idempotent outcomes, archived events, removal/leaving/administrator deactivation ending lead rights, no restoration on re-joining, a lead's saved correction, append-only history and denied direct access) and all 104 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration or physical-device test was performed.
+
+## Roster import with column mapping and attendee email — December 5, 2026
+
+UI not deployed. Migration `20261213000000_attendee_email.sql` is applied to the hosted database (December 5, 2026).
+
+- **Import:** "Import roster" now takes a CSV file (or pasted text) from any spreadsheet or school system. The organizer sees each column with sample values, confirms the suggested Roster ID, Name (or First plus Last name) and optional Contact email columns, then reviews a preview showing new, already saved and skipped rows and every problem with its spreadsheet row number. Semicolon and tab files, BOM, CRLF, blank rows, duplicate headers, UTF-16 and older Windows exports are handled; workbooks are refused with advice. The old `external_id,name` format skips the column step. See [live workspace](live-workspace.md#csv-column-mapping-and-attendee-email--december-5-2026).
+- **Attendee email:** an optional, organizer-only contact email, set by import, Add attendee or "Edit name, roster ID or email" (audited in the edit history). Re-imports never change a saved attendee; a different email in the file is reported. Ticket email prefills the recipient from it and still needs explicit confirmation. It is labelled as an address an organizer entered, not a verified guardian contact; there is no SMS, messaging consent or automatic sending. It is not in door, scanner, mobile-ticket or problem-report data, nor in the closeout CSV.
+
+Not included: bulk ticket email (next), choosing a header row below title rows, importing .xlsx directly, and updating saved attendees from a file.
+
+Local verification on Node 22: formatting, lint (0 errors, 31 existing warnings), typecheck, build, all 54 unit/database tests (including new parser/mapping tests for odd and hostile files and a new embedded-PostgreSQL email test for validation, audit history, replay, stale forms, isolation, archived events and absence from door, ticket, mobile, batch and export responses) and all 102 desktop/mobile Chromium journeys passed. Browser responses are synthetic. No hosted migration, real email or physical-device test was performed.
+
+After merging event lead assignment and roster column mapping into one branch, the combined tree passed formatting, lint (0 errors), typecheck, build, all 56 unit/database tests (the migrations apply in order on embedded PostgreSQL) and all 108 desktop/mobile Chromium journeys. Both migrations were then applied to the hosted database in that order and checked with a rolled-back transaction; the UI is not yet deployed.
