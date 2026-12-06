@@ -8,7 +8,7 @@ This is the resumable acceptance checklist for the attendance pilot and remainin
 
 Continue the separate [SSS 20-person rehearsal](rehearsals/sss-junior-prom/README.md) from its [checkpoint](rehearsals/sss-junior-prom/checkpoint-2026-12-03.md). It preserves the reconciliation event below. SSS preparation, admission-gate/cancel checks and user-reported continuous camera cancel/next-ticket passed; full attendance, physical printing and volunteer/concurrent devices remain open. The older resume instructions below apply specifically to the original reconciliation event.
 
-Planned next: the 40-person, one-operator [Cedar Ridge mock prom](rehearsals/cedar-ridge-mock-prom/README.md) (December 6), on a fresh event. Not yet run.
+Planned next: the 40-person, one-operator [Cedar Ridge mock prom](rehearsals/cedar-ridge-mock-prom/README.md) (run December 5 local time), on a fresh event. In progress: set-up and arrivals are done through Checkpoint B; departures and closeout (Session 3) remain. See its results.csv before resuming.
 
 ## Resume here
 

@@ -1,6 +1,6 @@
 # Cedar Ridge mock prom: 40-person, one-operator home rehearsal
 
-Planned for the evening of December 6, 2026. Status: plan written; nothing in it has been run. All people, the school and every detail below are fictional.
+Run on the evening of December 5, 2026 (UTC−07:00; December 6 UTC). Status: **in progress.** Sessions 0–2 are done through Checkpoint B (37 inside / 1 departed / 2 not arrived, confirmed against the database). Session 3 (checkouts, closeout, passes, archive) has not been run. Results are in [results.csv](results.csv), with agent reports for [blocks 4–5](blocks-4-5-agent-report.md) and [block 7](block-7-agent-report.md). All people, the school and every detail below are fictional.
 
 This is a fresh event, separate from the SSS and reconciliation rehearsals. Leave those untouched.
 
