@@ -543,3 +543,31 @@ test('bulk preview groups attendees, flags shared addresses and never plans a se
   );
   assert.ok(resend.skipped.some((s) => s.attendee.id === 'h' && s.reason === 'unfinished'));
 });
+
+test('ticket message can carry later extra links (for example a wallet pass) from one place', () => {
+  const base = {
+    attendeeName: 'Ava',
+    eventName: 'Prom',
+    eventDate: '2027-04-30',
+    venue: 'Hall',
+    link: 'https://app.example.test/ticket#code=x',
+  };
+  const plain = ticketMessage(base);
+  assert.ok(plain.text.includes('#code=x\n\nOpen on your phone'));
+  const extra = ticketMessage({
+    ...base,
+    extraLinks: [
+      { label: 'Add to <Wallet>', url: 'https://app.example.test/pass?x=1&y=2' },
+      { label: 'Unsafe', url: 'javascript:alert(1)' },
+    ],
+  });
+  assert.ok(
+    extra.text.includes('#code=x\nAdd to <Wallet>: https://app.example.test/pass?x=1&y=2\n\n'),
+  );
+  assert.ok(
+    extra.html.includes(
+      'href="https://app.example.test/pass?x=1&amp;y=2">Add to &lt;Wallet&gt;</a>',
+    ),
+  );
+  assert.ok(!extra.text.includes('javascript:') && !extra.html.includes('javascript:'));
+});

@@ -262,9 +262,21 @@ type Attempt = {
   origin: string;
 };
 
-/** The exact provider payload for an attempt: built only from saved facts and the derived link. */
-export function deliveryPayload(attempt: Attempt, credential: string) {
+/**
+ * The exact provider payload for an attempt: built only from saved facts and the derived link.
+ * Later delivery options (a wallet pass link or a .pkpass attachment) are added here, derived from
+ * the same ticket ID, so every retry still sends an identical payload.
+ */
+export function deliveryPayload(
+  attempt: Attempt,
+  credential: string,
+  extras: {
+    links?: { label: string; url: string }[];
+    attachments?: { filename: string; content: string; content_type?: string }[];
+  } = {},
+) {
   return {
+    ...(extras.attachments?.length ? { attachments: extras.attachments } : {}),
     from: attempt.sender,
     to: [attempt.recipient],
     ...ticketMessage({
@@ -273,6 +285,7 @@ export function deliveryPayload(attempt: Attempt, credential: string) {
       eventDate: attempt.event_date,
       venue: attempt.venue,
       link: ticketLink(attempt.origin, credential),
+      extraLinks: extras.links,
     }),
   };
 }

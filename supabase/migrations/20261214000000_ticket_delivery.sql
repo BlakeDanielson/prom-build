@@ -104,6 +104,9 @@ create table public.ticket_deliveries (
  attendee_id uuid not null references public.attendees(id),
  ticket_id uuid not null references public.tickets(id),
  source text not null check (source in ('organizer_single','organizer_bulk','checkout')),
+ -- How the ticket is delivered. Only email exists; later channels (for example a wallet pass link)
+ -- add values here and reuse the same queue/send/idempotency rules.
+ channel text not null default 'email' check (channel in ('email')),
  idempotency_key text not null check (length(idempotency_key) between 1 and 200),
  requested_by uuid references auth.users(id),
  recipient text not null,
@@ -129,7 +132,7 @@ create index ticket_deliveries_ticket_idx on public.ticket_deliveries(ticket_id)
 create index ticket_deliveries_actor_idx on public.ticket_deliveries(requested_by);
 alter table public.ticket_deliveries enable row level security;
 revoke all on public.ticket_deliveries from public,anon,authenticated;
-grant select(id,event_id,attendee_id,ticket_id,source,recipient,status,attempts,last_attempt_at,last_error,created_at,accepted_at) on public.ticket_deliveries to authenticated;
+grant select(id,event_id,attendee_id,ticket_id,source,channel,recipient,status,attempts,last_attempt_at,last_error,created_at,accepted_at) on public.ticket_deliveries to authenticated;
 create policy organizer_ticket_deliveries on public.ticket_deliveries for select to authenticated
  using(exists(select 1 from public.events e where e.id=ticket_deliveries.event_id));
 create trigger refuse_archived before insert on public.ticket_deliveries for each row execute function nightlight_private.refuse_archived();
