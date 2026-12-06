@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { problemCode } from './diagnostics';
 import { reportProblem } from './report';
+import { createAccountGuard, registerGuard, sessionStorageKey } from './session-guard';
 
 // The shared scanner reports these itself, with door-specific context.
 const doorOperations = new Set([
@@ -82,5 +83,15 @@ export function reportingFetch(base: typeof fetch = fetch): typeof fetch {
 export function workspaceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  return url && key ? createClient(url, key, { global: { fetch: reportingFetch() } }) : null;
+  if (!url || !key) return null;
+  // Every request passes the account guard first, so a tab can never act as another tab's sign-in.
+  const guard = createAccountGuard();
+  const storageKey = sessionStorageKey(url);
+  const client = createClient(url, key, {
+    // The same key supabase-js picks by default, named here so the workspace can watch it.
+    auth: { storageKey },
+    global: { fetch: guard.fetch(reportingFetch()) },
+  });
+  registerGuard(client, guard);
+  return { client, guard, storageKey };
 }

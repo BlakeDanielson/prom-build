@@ -186,3 +186,91 @@ test('a malformed direct link is refused without contacting Auth', async ({ page
   expect(auth.verified).toEqual([]);
   await expect.poll(() => page.url()).toMatch(/\/organizer$/);
 });
+
+test("a co-organizer's reset link works in a browser signed in as someone else, and stops the other tab", async ({
+  context,
+  page,
+}) => {
+  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'Requires configured test build');
+  // Two fictional organizers sharing one browser: Sally is signed in, Pat opens a reset link.
+  const sally = { id: '00000000-0000-0000-0000-00000000000a', email: 'sally@example.test' };
+  const pat = { id: '00000000-0000-0000-0000-00000000000b', email: 'pat@example.test' };
+  const people = [sally, pat];
+  const jwt = (sub: string) =>
+    [
+      Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+      Buffer.from(
+        JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' }),
+      ).toString('base64url'),
+      'test',
+    ].join('.');
+  const sessionFor = (person: { id: string; email: string }) => ({
+    access_token: jwt(person.id),
+    refresh_token: 'test',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { ...person, aud: 'authenticated' },
+  });
+  /** Who a request was sent as, from its bearer token. */
+  const sender = (authorization = '') => {
+    try {
+      const sub = JSON.parse(Buffer.from(authorization.split('.')[1], 'base64url').toString()).sub;
+      return people.find((person) => person.id === sub) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const dataRequests: string[] = [];
+  const passwordsBy: string[] = [];
+  await context.route('**/auth/v1/**', async (r) => {
+    const url = new URL(r.request().url()),
+      method = r.request().method();
+    if (url.pathname.endsWith('/verify') && method === 'POST')
+      return r.fulfill({ json: sessionFor(pat) });
+    if (url.pathname.endsWith('/user')) {
+      const who = sender(r.request().headers().authorization);
+      if (!who) return r.fulfill({ status: 401, json: { code: 'no_authorization' } });
+      if (method === 'PUT') passwordsBy.push(who.email);
+      return r.fulfill({ json: { ...who, aud: 'authenticated' } });
+    }
+    await r.fulfill({ status: 401, json: { code: 'no_authorization' } });
+  });
+  await context.route('**/rest/v1/**', (r) => {
+    dataRequests.push(sender(r.request().headers().authorization)?.email ?? 'nobody');
+    return r.fulfill({
+      json: new URL(r.request().url()).pathname.endsWith('/organizations')
+        ? [{ id: 'org', name: 'Test organization' }]
+        : [],
+    });
+  });
+  // Seeded once, so later page loads keep whatever sign-in the browser has by then.
+  await context.addInitScript((saved) => {
+    if (localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', '1');
+    localStorage.setItem('sb-nightlight-test-auth-token', JSON.stringify(saved));
+  }, sessionFor(sally));
+
+  await page.goto('/organizer');
+  await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible();
+  await expect(page.getByText(sally.email)).toBeVisible();
+
+  const linkTab = await context.newPage();
+  await linkTab.goto(`/organizer#token_hash=${'e'.repeat(56)}&type=recovery`);
+  // The tab that opened the link becomes Pat's and offers the password form; it is not stopped.
+  await expect(linkTab.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+  await expect(linkTab.getByText(`password reset link for ${pat.email}`)).toBeVisible();
+  await expect(linkTab.getByText('Reload to continue as that account.')).toHaveCount(0);
+  await linkTab.getByLabel('New password', { exact: true }).fill('another fictional phrase');
+  await linkTab.getByLabel('Confirm new password').fill('another fictional phrase');
+  await linkTab.getByRole('button', { name: 'Save new password' }).click();
+  await expect(linkTab.getByRole('heading', { name: 'Your events' })).toBeVisible();
+  await expect(linkTab.getByText(pat.email)).toBeVisible();
+  expect(passwordsBy).toEqual([pat.email]);
+
+  // Sally's tab stops instead of carrying on as Pat.
+  await expect(
+    page.getByRole('heading', { name: `This browser is now signed in as ${pat.email}.` }),
+  ).toBeVisible();
+  expect(dataRequests).not.toContain('nobody');
+});

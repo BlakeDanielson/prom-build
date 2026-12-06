@@ -9,6 +9,11 @@ import {
   redirectMessage,
   signedInRedirectMessage,
 } from '@/lib/live/account';
+import {
+  organizerRecoveryMarkers,
+  storedSessionUser,
+  type SessionUser,
+} from '@/lib/live/session-guard';
 import { ChoosePassword, PasswordForm, SignInCard } from './account';
 import { validateEvent } from '@/lib/live/validation';
 import { attendeeEmail } from '@/lib/live/roster-import';
@@ -46,7 +51,23 @@ export default function Workspace() {
       ? null
       : readAuthRedirect(window.location.hash, window.location.search),
   );
-  const [db] = useState(workspaceClient);
+  const [live] = useState(workspaceClient);
+  const db = live?.client ?? null;
+  // Set once another tab switches this browser's sign-in; the tab then stops until reloaded.
+  const [switched, setSwitched] = useState<{
+    previous: string;
+    current: SessionUser | null;
+    unresolved: number;
+  } | null>(null);
+  const boundEmail = useRef('');
+  // Interrupted saves this tab kept for another organizer after an account switch and reload.
+  const [otherOperatorSaves, setOtherOperatorSaves] = useState(0);
+  const signingOut = useRef(false);
+  // True while this tab verifies an email link itself: the sign-in that follows is this tab's own
+  // account change (the link's owner on a shared browser), not another tab's.
+  const verifyingLink = useRef(false);
+  // The account this tab signed in through its own email link, if any.
+  const linkAccount = useRef<string | null>(null);
   const [choosing, setChoosing] = useState<'recovery' | 'invite' | null>(() =>
     redirect?.kind === 'recovery' || redirect?.kind === 'invite' ? redirect.kind : null,
   );
@@ -170,13 +191,88 @@ export default function Workspace() {
     window.history.replaceState(window.history.state, '', addressWithoutAuth(window.location.href));
   }, [redirect]);
   useEffect(() => {
-    if (!db) return;
+    if (!live) return;
+    const { client: db, guard, storageKey } = live;
     let alive = true;
+    /**
+     * Stops the tab for good: another tab signed this browser out or into a different account.
+     * Loaded records leave the view, and recovery markers stay in storage for their own operator.
+     */
+    const halt = (next: SessionUser | null) => {
+      if (!alive) return;
+      const previous = guard.bound;
+      guard.stop();
+      setSwitched((current) => ({
+        previous: current?.previous ?? (boundEmail.current || 'your account'),
+        current: next,
+        unresolved:
+          current?.unresolved ??
+          (previous
+            ? organizerRecoveryMarkers(sessionStorage).filter((m) => m.organizerId === previous)
+                .length
+            : 0),
+      }));
+      setAccount(false);
+      setChoosing(null);
+      setActive(null);
+      setPerson(null);
+      setRoster([]);
+      setEvents([]);
+      setOrganizations([]);
+      setNotice('');
+    };
+    /** Whether `next` would change the account this tab works as, other than by its own sign-out. */
+    const changes = (next: SessionUser | null) =>
+      guard.stopped ||
+      (!!guard.bound &&
+        next?.id !== guard.bound &&
+        !(signingOut.current && !next) &&
+        !(verifyingLink.current && !!next));
+    const accept = (next: User | null) => {
+      if (!alive) return false;
+      if (changes(next && { id: next.id, email: next.email ?? null })) {
+        halt(next && { id: next.id, email: next.email ?? null });
+        return false;
+      }
+      if (verifyingLink.current && next) linkAccount.current = next.id;
+      guard.bind(next?.id ?? null);
+      boundEmail.current = next?.email ?? '';
+      setUser(next);
+      setOtherOperatorSaves(
+        next
+          ? organizerRecoveryMarkers(sessionStorage).filter((m) => m.organizerId !== next.id).length
+          : 0,
+      );
+      return true;
+    };
+    // A request refused for carrying another account's token: show who is signed in now.
+    const unwatchGuard = guard.onStop(() => {
+      void db.auth.getSession().then(
+        ({ data }) =>
+          halt(
+            data.session && { id: data.session.user.id, email: data.session.user.email ?? null },
+          ),
+        () => halt(null),
+      );
+    });
+    // Supabase also tells other tabs through a broadcast channel; storage events cover browsers
+    // and moments where that message is late or missing.
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage) return;
+      if (event.key !== null && event.key !== storageKey) return;
+      const next = storedSessionUser(event.key === null ? null : event.newValue);
+      if (changes(next)) halt(next);
+    };
+    window.addEventListener('storage', onStorage);
     db.auth
       .getUser()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (alive) {
-          setUser(data.user);
+          // A failed check is not a sign-out; the session events decide that.
+          // A check that began as the browser's earlier account can answer after this tab's own
+          // email link signed someone else in; that late answer must not stop the tab.
+          const stale = !!linkAccount.current && data.user?.id !== linkAccount.current;
+          if (!stale && (data.user || !error || !guard.bound)) accept(data.user);
           setReady(true);
         }
       })
@@ -188,6 +284,11 @@ export default function Workspace() {
       });
     const { data } = db.auth.onAuthStateChange((event, session) => {
       if (!alive) return;
+      // Checked first, so another tab's reset link never opens a password form here.
+      if (!accept(session?.user ?? null)) {
+        setReady(true);
+        return;
+      }
       if (event === 'PASSWORD_RECOVERY') setChoosing('recovery');
       if (event === 'INITIAL_SESSION' && session && redirect && !linkHandled.current) {
         linkHandled.current = true;
@@ -195,7 +296,6 @@ export default function Workspace() {
         else if (redirect.kind === 'error')
           setNotice('That email link has expired or was already used. You are still signed in.');
       }
-      setUser(session?.user ?? null);
       if (identity.current !== (session?.user.id ?? null)) {
         identity.current = session?.user.id ?? null;
         setOrganizationId('');
@@ -213,8 +313,10 @@ export default function Workspace() {
     return () => {
       alive = false;
       data.subscription.unsubscribe();
+      unwatchGuard();
+      window.removeEventListener('storage', onStorage);
     };
-  }, [db, redirect]);
+  }, [live, redirect]);
 
   // Verifies a direct email link (token hash) exactly once, even when effects run twice.
   const linkStarted = useRef(false);
@@ -235,7 +337,12 @@ export default function Workspace() {
     (async () => {
       // Let the client finish loading any saved session first, so it cannot replace the new one.
       await db.auth.getSession();
-      const { data, error } = await db.auth.verifyOtp({ token_hash: tokenHash, type });
+      verifyingLink.current = true;
+      const { data, error } = await db.auth
+        .verifyOtp({ token_hash: tokenHash, type })
+        .finally(() => {
+          verifyingLink.current = false;
+        });
       if (error || !data.session) return failed(linkFailureCode(error));
       if (type === 'recovery' || type === 'invite') setChoosing(type);
       else setNotice('Email confirmed. You are signed in.');
@@ -462,7 +569,10 @@ export default function Workspace() {
   }
   async function signOut() {
     if (!db) return;
-    const { error } = await db.auth.signOut();
+    signingOut.current = true;
+    const { error } = await db.auth.signOut().finally(() => {
+      signingOut.current = false;
+    });
     if (error) {
       setNotice('Sign-out failed. Please try again before leaving this device.');
       return;
@@ -484,15 +594,21 @@ export default function Workspace() {
           <SchoolstubMark /> Schoolstub
         </span>
         <span>{scanner ? 'Door scanner' : 'Organizer workspace'}</span>
+        {user && !switched && (
+          <span className="signed-in-as" title={user.email}>
+            <span className="signed-in-label">Signed in as </span>
+            <strong>{user.email}</strong>
+          </span>
+        )}
         <button
           className="secondary-button"
-          disabled={busy || doorLocked}
+          disabled={busy || doorLocked || !!switched}
           onClick={() => setAccount(!account)}
         >
           Account
         </button>
       </header>
-      {account && (
+      {account && !switched && (
         <section className="organizer-space-card account-panel">
           <h2>Account</h2>
           <p>{user?.email}</p>
@@ -531,7 +647,15 @@ export default function Workspace() {
           {notice}
         </p>
       )}
-      {!db ? (
+      {user && !switched && otherOperatorSaves > 0 && (
+        <p className="organizer-space-banner" role="note">
+          This tab still holds an unconfirmed attendance save started by another organizer account.
+          It is kept, not cancelled: that organizer must sign in again on this tab to settle it.
+        </p>
+      )}
+      {switched ? (
+        <AccountSwitched {...switched} />
+      ) : !db ? (
         <section className="organizer-space-card">
           <h1>Workspace setup is in progress</h1>
           <a href="/">Explore the interactive demo</a>
@@ -1137,5 +1261,62 @@ export default function Workspace() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Shown instead of the workspace once another tab changes who this browser is signed in as. */
+function AccountSwitched({
+  previous,
+  current,
+  unresolved,
+}: {
+  previous: string;
+  current: SessionUser | null;
+  unresolved: number;
+}) {
+  const reloading = useRef(false);
+  useEffect(() => {
+    // Closing the tab would lose the kept request; a reload keeps it.
+    const warn = (event: BeforeUnloadEvent) => {
+      if (unresolved && !reloading.current) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unresolved]);
+  return (
+    <section className="organizer-space-card account-switched" role="alert">
+      <h1>
+        {current
+          ? `This browser is now signed in as ${current.email ?? 'another account'}.`
+          : 'This browser is no longer signed in.'}
+      </h1>
+      <p>
+        {current
+          ? 'Reload to continue as that account.'
+          : 'It was signed out in another tab, or the sign-in ended. Reload to sign in again.'}
+      </p>
+      <p>
+        This tab was working as <strong>{previous}</strong>. It has stopped and sends nothing more,
+        so no review, ticket or correction from here can be recorded under the wrong account.
+      </p>
+      {unresolved > 0 && (
+        <p className="account-switched-pending">
+          An attendance save made as {previous} on this tab is still unconfirmed. It is kept, not
+          cancelled, and stays blocked until {previous} signs in again on this tab and settles it.
+          Keep this tab open.
+        </p>
+      )}
+      <button
+        onClick={() => {
+          reloading.current = true;
+          window.location.reload();
+        }}
+      >
+        Reload
+      </button>
+    </section>
   );
 }

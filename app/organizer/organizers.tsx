@@ -2,6 +2,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describeChange, invitationText, type TeamChange } from '@/lib/live/invites';
+import { guardOf } from '@/lib/live/session-guard';
 
 type Member = { user_id: string; email: string; manager: boolean; joined_at: string | null };
 type Invite = {
@@ -143,6 +144,8 @@ export default function Organizers({
         setNotice('Sign in again to email this invitation.');
         return;
       }
+      // Throws, sending nothing, if another tab has signed this browser into another account.
+      guardOf(db)?.check('/api/organizers/invite-email', `Bearer ${token}`);
       const response = await fetch('/api/organizers/invite-email', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
