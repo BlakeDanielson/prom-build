@@ -2,7 +2,7 @@
 
 Resume hands-on acceptance from [the rehearsal test checklist](rehearsal-test-checklist.md), which records completed phone tests, the current fictional event state and remaining pilot/full-platform acceptance.
 
-Deployment note, December 6, 2026: production serves `dfedd58` (PR #24, Vercel `dpl_BsEowy5Qysw7WZ1CcKgsrRxvNHjL`), so the sections below marked "UI not deployed" are now deployed. The [Cedar Ridge mock prom](rehearsals/cedar-ridge-mock-prom/README.md) is the hosted, physical-device run for the December 4–5 features; it is in progress (through Checkpoint B, Session 3 not run) and its findings are in its results.csv. During that run production moved to `a094de8` (PR #27) and hosted Auth sign-ups were turned on with custom SMTP.
+Deployment note, December 6, 2026: production serves `dfedd58` (PR #24, Vercel `dpl_BsEowy5Qysw7WZ1CcKgsrRxvNHjL`), so the sections below marked "UI not deployed" are now deployed. The [Cedar Ridge mock prom](rehearsals/cedar-ridge-mock-prom/README.md) is the hosted, physical-device run for the December 4–5 features; attendance and the closeout CSV are complete and matched the database, with pass revocation and archive/restore still to run. Its findings are in its results.csv; the most serious is an iPhone door screen that twice lost its volunteer link mid-event. During that run production moved to `a094de8` (PR #27) and hosted Auth sign-ups were turned on with custom SMTP.
 
 Updated December 2, 2026. Application release: `1a4a92b2cb7821aae2c2060e452277c5ac08f37a` (PR #13). This page describes implementation; deployment and device evidence are labeled separately.
 
