@@ -17,7 +17,8 @@ December 6, 2026. Phase 1 is built on a branch and not yet merged or released to
 - **Technology:** Astro, a static site generator, with one Vercel function for the contact form.
 - **Legal:** drafts are kept in `public-site/legal-drafts/` for review by a lawyer before publication.
 - **Founder photo:** skipped for now.
-- **Contact address:** a schoolstub.com address. The site uses blake@schoolstub.com until a general alias is created.
+- **Contact address:** hello@schoolstub.com, for the site and for form enquiries. The alias must exist in Google Workspace before release.
+- **Reply promise:** two working days, confirmed.
 
 ## Why change the site
 
@@ -73,6 +74,7 @@ Phase 1 was built December 6, 2026 on branch `claude/funny-dirac-a0ujhb`: home, 
 
 Before release:
 
+1. Create the hello@schoolstub.com alias and confirm it receives mail.
 1. Set `RESEND_API_KEY`, `CONTACT_FROM` and `CONTACT_TO` on the `schoolstub-site` Vercel project and send one test enquiry.
 2. Switch on Web Analytics for that project.
 3. Blake reads every page for accuracy and tone.
@@ -84,5 +86,3 @@ The formal privacy policy and terms are published only after legal review.
 ## Open questions for Blake
 
 1. **Pricing model:** per ticket or annual. Blocks the pricing section only.
-2. **Contact alias:** which general address to create in Google Workspace (for example hello@schoolstub.com), so the site can stop using a personal one.
-3. **Reply promise:** the pilot page says enquiries get a reply within two working days. Confirm or change.

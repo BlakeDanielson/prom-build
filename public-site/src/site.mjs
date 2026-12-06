@@ -2,7 +2,7 @@
 export const site = {
   name: 'Schoolstub',
   url: 'https://schoolstub.com',
-  email: 'blake@schoolstub.com',
+  email: 'hello@schoolstub.com',
   appUrl: 'https://app.schoolstub.com/organizer',
   founder: 'Blake Danielson',
 };
