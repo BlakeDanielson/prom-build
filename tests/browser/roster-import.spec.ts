@@ -369,3 +369,80 @@ test('semicolon export with a single name column and no email imports without a 
   await expect(importer.getByRole('button', { name: 'Import 5 new attendees' })).toBeDisabled();
   expect(state.inserts).toHaveLength(1);
 });
+
+test('a confirmed, no-op or closed import always removes the panel and leaves nothing busy', async ({
+  page,
+}) => {
+  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'Requires configured test build');
+  // Regression: the import panel once stayed on screen, disabled and reading "Importing…",
+  // after the workspace had already shown the import result.
+  const people: Person[] = [
+    {
+      id: '30000000-0000-0000-0000-000000000001',
+      event_id: event,
+      external_id: 'S-100',
+      name: 'Ana Rivera',
+      email: null,
+      withdrawn_at: null,
+    },
+  ];
+  const state = await workspace(page, people);
+  const importer = page.getByRole('region', { name: 'Import a roster' });
+  const open = () => page.getByRole('button', { name: 'Import roster', exact: true }).click();
+  const paste = async (text: string) => {
+    await importer.getByText('Or paste CSV text', { exact: true }).click();
+    await importer.getByLabel('Roster CSV', { exact: true }).fill(text);
+    await importer.getByRole('button', { name: 'Continue with pasted text', exact: true }).click();
+  };
+  const expectClosed = async () => {
+    await expect(importer).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Importing…' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Close import' })).toHaveCount(0);
+  };
+  const mapped = 'Student ID,First Name,Last Name\nS-100,Ana,Rivera\nS-101,Bo,Lee\nS-102,Cy,Dee';
+
+  // Column-mapping path: a real insert.
+  await open();
+  await paste(mapped);
+  await importer.getByRole('button', { name: 'Preview import', exact: true }).click();
+  await importer.getByRole('button', { name: 'Import 2 new attendees', exact: true }).click();
+  await expect(
+    page.getByText('2 attendees imported. 1 already saved attendees skipped.'),
+  ).toBeVisible();
+  await expectClosed();
+  await expect(page.getByText('3 of 6 places used')).toBeVisible();
+
+  // The same file again: nothing new, and the panel still closes.
+  await open();
+  await expect(importer).toHaveCount(1);
+  await paste(mapped);
+  await importer.getByRole('button', { name: 'Preview import', exact: true }).click();
+  await importer.getByRole('button', { name: 'Nothing new to import', exact: true }).click();
+  await expect(
+    page.getByText('All these attendees are already saved. Nothing was changed.'),
+  ).toBeVisible();
+  await expectClosed();
+
+  // Legacy two-column path.
+  await open();
+  await expect(importer).toHaveCount(1);
+  await paste('external_id,name\nS-103,Di Ek');
+  await importer.getByRole('button', { name: 'Import 1 new attendee', exact: true }).click();
+  await expect(
+    page.getByText('1 attendees imported. 0 already saved attendees skipped.'),
+  ).toBeVisible();
+  await expectClosed();
+  expect(state.inserts).toHaveLength(2);
+  expect(people.map((p) => p.external_id)).toEqual(['S-100', 'S-101', 'S-102', 'S-103']);
+
+  // Closing, or toggling the toolbar button, also removes the panel.
+  await open();
+  await importer.getByRole('button', { name: 'Close import', exact: true }).click();
+  await expectClosed();
+  await open();
+  await open();
+  await expectClosed();
+
+  // The ticket batch beside the importer keeps working after all of this.
+  await expect(page.getByText('4 of 6 places used')).toBeVisible();
+});
