@@ -41,3 +41,9 @@ Registration order completed, Vercel domain ownership verified, and DNS reports 
 https://app.schoolstub.com/organizer, /door and /ticket respond over HTTPS from the existing platform. The app alias resolved to READY deployment `dpl_5V1EYsw6gT4fGE1VeMe4XFd4KEpw`, main commit `c91a1172cf6beecbc4c8b5bb2b73110a6efb51a6`. This chat attached a hostname; it did not promote that platform release. No account login, attendance writes or ticket email sends were performed for the domain check. Existing provider URLs remain intact. App root is still the synthetic demo; public event purchase routes are still proposed.
 
 Registration expires December 2, 2027; auto-renew disabled as requested. The purchase price reported by the registrar is $12.03; any invoice tax or fees can be reviewed in Vercel billing. Live ticket email origin and authentication redirect settings require review when those flows are enabled for this hostname.
+
+## Astro site release — December 6, 2026
+
+PR #25 merged to `main` as `b430a3eb7ff7c0d173eb3128a8b6e06d061bf3e4`. Production deployment `dpl_BkhmrfdYVdEWkXcPDu7wEhjHhgk6` of `schoolstub-site` is READY for that commit and serves https://schoolstub.com. CI passed on the PR head (`verify` and `public-site`).
+
+Hosted Chromium checks on schoolstub.com at 1440 and 390px: all five pages returned 200 with no horizontal overflow, broken images, console errors or blocked resources under the Content-Security-Policy. One fictional enquiry submitted through the live contact form reached the thanks page and logged `outcome: sent` in production (accepted by the email provider). Blake confirmed the earlier preview test enquiry and the hello@schoolstub.com alias test arrived; arrival of the production test was not checked from here. Not done: physical-device check, a recorded analytics page view, legal review of the draft policy and terms.
