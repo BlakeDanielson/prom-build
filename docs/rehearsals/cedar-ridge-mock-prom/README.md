@@ -6,6 +6,8 @@ This is a fresh event, separate from the SSS and reconciliation rehearsals. Leav
 
 Baseline checked when this plan was written (December 6): production `app.schoolstub.com` serves `dfedd58` (PR #24), Vercel deployment `dpl_BsEowy5Qysw7WZ1CcKgsrRxvNHjL`, all 16 migrations applied. Hosted Auth reported sign-ups **off** and email confirmation **on**. Check again before starting.
 
+**Release changed during the run:** PR #27 (ticket delivery pipeline and bulk ticket email, `a094de8`, `dpl_73tb2aQZrYEinpEyGCpwhH41DbMc`) went live at 19:31 UTC-07:00, after steps 1.1, 0.2 and Sally's half of 0.3. Its migration `ticket_delivery` and `TICKET_CREDENTIAL_SECRET` were in place first. From step 1.6 on, tickets are issued by the server and can be emailed again later, and an "Email tickets" bulk sender exists. Bulk email is not part of this run.
+
 ## What this run can and cannot prove
 
 It covers the real hosted workflow on a MacBook, an iPhone and a Windows PC with one person playing every role. A pass is evidence for 40 attendees on these devices. It is not evidence for 200 attendees, Android, a venue network, or an independent volunteer who has never seen the product.
