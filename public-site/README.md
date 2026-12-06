@@ -73,4 +73,6 @@ Cobalt #123dcc, orange #ff731d, white, pale blue #eef3ff, ink #182339. Self-host
 
 ## Verification record
 
-December 6, 2026, local only: build passed; 8 contact-form unit tests passed; Chromium checks at 1440 and 390px on all five pages found no horizontal overflow and no page errors other than the analytics script, which exists only on Vercel. Built HTML contains no inline scripts or styles. Not yet done: hosted deployment check, contact form end-to-end send, physical-device check, legal review.
+December 6, 2026, local only: build passed; 8 contact-form unit tests passed; Chromium checks at 1440 and 390px on all five pages found no horizontal overflow and no page errors other than the analytics script, which exists only on Vercel. Built HTML contains no inline scripts or styles. 
+
+December 6, 2026, hosted preview `dpl_4dGVxniuEQN97q1BDc6Myta7dDqd` (commit `6048cc2`, branch `claude/funny-dirac-a0ujhb`): the pilot page returned 200 with the expected security headers, and the contact function answered a GET with 405. An earlier preview (`a486f7b`) deployed without building because the project kept its no-build settings; `vercel.json` now states them. Not yet done: rendered browser check of the hosted preview, contact form end-to-end send (variables not set), analytics switched on, physical-device check, legal review, release to schoolstub.com.
