@@ -242,3 +242,7 @@ Not deployed. Fixes the Cedar Ridge rehearsal finding of December 5, 2026 (resul
 Not included: switching accounts in place without a reload, per-tab sessions (one browser still holds one sign-in at a time), and warning before a sign-in in another tab replaces this one.
 
 Local verification on Node 22 (v22.23.5), `bash scripts/development.sh verify`: formatting, lint (0 errors, 31 existing warnings), typecheck, production build, all 70 unit/database tests (new: token and stored-session parsing, binding, refusal before sending, refresh exemption, recovery markers left in place) and all 118 desktop/mobile Chromium journeys. The new journeys use two pages in one browser context: a co-organizer's reset link stops the first tab with no request sent as the new account, and an unresolved check-in survives the switch and a reload and is resolved only after the original organizer signs in again. Both fail against the previous code. Browser responses are synthetic; no hosted or physical shared-laptop test was performed.
+
+### Marketing homepage — December 6, 2026
+
+The approved homepage presents the existing door workflow using actual fictional-data screenshots, an enlargement dialog, plain before/during/after copy and a direct link to the pilot enquiry form. Future sales/texts/forms remain labeled in development. See `public-site-hosting.md` for verification and release evidence.

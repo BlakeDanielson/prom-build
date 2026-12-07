@@ -83,3 +83,7 @@ The formal privacy policy and terms are published only after legal review.
 ## Open questions for Blake
 
 1. **Pricing model:** per ticket or annual. Blocks the pricing section only.
+
+### Approved homepage revision — December 6, 2026
+
+The owner approved the revised “A calmer door for after-prom” design for production, superseding the earlier sales-led homepage direction. Current product evidence leads; online sales remain a clearly labeled spring 2027 development goal. Shared inner pages and the pilot form retain their existing behavior.

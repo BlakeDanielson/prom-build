@@ -47,3 +47,17 @@ Registration expires December 2, 2027; auto-renew disabled as requested. The pur
 PR #25 merged to `main` as `b430a3eb7ff7c0d173eb3128a8b6e06d061bf3e4`. Production deployment `dpl_BkhmrfdYVdEWkXcPDu7wEhjHhgk6` of `schoolstub-site` is READY for that commit and serves https://schoolstub.com. CI passed on the PR head (`verify` and `public-site`).
 
 Hosted Chromium checks on schoolstub.com at 1440 and 390px: all five pages returned 200 with no horizontal overflow, broken images, console errors or blocked resources under the Content-Security-Policy. One fictional enquiry submitted through the live contact form reached the thanks page and logged `outcome: sent` in production (accepted by the email provider). Blake confirmed the earlier preview test enquiry and the hello@schoolstub.com alias test arrived; arrival of the production test was not checked from here. Not done: physical-device check, a recorded analytics page view, legal review of the draft policy and terms.
+
+## Homepage design release — December 6, 2026
+
+Integrated the approved revised homepage into the Astro marketing site. Scope: homepage layout/copy, scoped styles, optional homepage sign-in navigation and screenshot dialogs. Existing pilot form, analytics, metadata, inner pages and security headers are preserved. No organizer code, database or provider settings changed.
+
+Local verification: Node 22 marketing tests (8 passed), Astro build (8 pages), full `bash scripts/development.sh verify` (74 unit/database tests and 134 desktop/mobile browser tests passed). Built-site Chromium inspection: desktop layout, loaded real screenshot assets, no horizontal overflow at 390 and 320px, screenshot dialog/Escape/focus restoration, FAQ expansion and pilot CTA reaching the existing form. No contact submission or physical-device test performed.
+
+Previous marketing production deployment: `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, commit `a094de8720421ff73290cd8d89faa4ef4d5e5f6e`. Final deployment evidence follows after hosted verification.
+
+### Deployment blocked by Vercel quota
+
+Implementation commit `60d5588eb09da72c7c2e85353945e168d957d6ed` is backed up on `codex/homepage-redesign-20261206`, PR #33. On December 6, both the Vercel connector and its authenticated CLI fallback refused the same scoped deployment request with HTTP 402, `api-deployments-free-per-day` (more than 100 deployments; retry after 86400 seconds). No new preview or production deployment was created. No billing or plan settings were changed.
+
+Rechecked `schoolstub.com`: still READY on `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, commit `a094de8720421ff73290cd8d89faa4ef4d5e5f6e`. The new design is not live. After the quota resets (or the owner resolves the plan limit), finish CI/merge and deploy the exact approved commit to the marketing project, then check live assets, CSP, mobile layout, dialogs and pilot navigation. Do not treat this record as hosted acceptance.

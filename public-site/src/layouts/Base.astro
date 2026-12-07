@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
+import '../styles/home.css';
 import { site, nav } from '../site.mjs';
-const { title, description, path = Astro.url.pathname } = Astro.props;
+const { title, description, path = Astro.url.pathname, home = false } = Astro.props;
 const canonical = new URL(path, site.url).href;
 const fullTitle = title ? `${title} | Schoolstub` : 'Schoolstub | After-prom tickets and check-in';
 ---
@@ -25,7 +26,7 @@ const fullTitle = title ? `${title} | Schoolstub` : 'Schoolstub | After-prom tic
     <link rel="sitemap" href="/sitemap.xml" />
     <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
-  <body>
+  <body class:list={{ "homepage": home }}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header wrap">
       <a class="brand" href="/" aria-label="Schoolstub home">
@@ -39,6 +40,7 @@ const fullTitle = title ? `${title} | Schoolstub` : 'Schoolstub | After-prom tic
             </a>
           ))
         }
+        {home && <a class="nav-sign" href={site.appUrl}>Organizer sign-in</a>}
         <a class="nav-cta" href="/pilot/">Free pilot</a>
       </nav>
     </header>
