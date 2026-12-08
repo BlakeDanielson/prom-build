@@ -19,9 +19,18 @@ import { validateEvent } from '@/lib/live/validation';
 import { attendeeEmail } from '@/lib/live/roster-import';
 import SchoolstubMark from '../schoolstub-mark';
 import EventOverview from './event-overview';
+import Messaging from './messaging';
 import PublicationEditor from './publication';
 import { staffContext } from '@/lib/public/routing';
-import { ArrowLeft, ScanLine, LayoutDashboard, Users, Activity, Settings } from 'lucide-react';
+import {
+  ArrowLeft,
+  ScanLine,
+  LayoutDashboard,
+  Users,
+  Activity,
+  MessageSquare,
+  Settings,
+} from 'lucide-react';
 import DoorPanel from './door-panel';
 import Tickets from './tickets';
 import TicketBatch from './ticket-batch';
@@ -88,7 +97,7 @@ export default function Workspace() {
   const [active, setActive] = useState<Event | null>(null);
   const [roster, setRoster] = useState<Person[]>([]);
   const [view, setView] = useState<
-    'overview' | 'attendees' | 'team' | 'activity' | 'settings' | 'scanner' | 'reconcile'
+    'overview' | 'attendees' | 'team' | 'activity' | 'settings' | 'scanner' | 'reconcile' | 'messages'
   >('overview');
   const [person, setPerson] = useState<Person | null>(null),
     [query, setQuery] = useState('');
@@ -893,6 +902,7 @@ export default function Workspace() {
                 ['attendees', 'Attendees', Users],
                 ['team', 'Team', Users],
                 ['activity', 'Activity', Activity],
+                ['messages', 'Messages', MessageSquare],
                 ['settings', 'Settings', Settings],
               ] as const
             ).map(([key, label, Icon]) => (
@@ -1234,6 +1244,15 @@ export default function Workspace() {
                       />
                     </section>
                   </>
+                )}
+                {view === 'messages' && (
+                  <Messaging
+                    key={active.id}
+                    db={db}
+                    eventId={active.id}
+                    operatorId={user.id}
+                    roster={roster}
+                  />
                 )}
                 {view === 'settings' && (
                   <>

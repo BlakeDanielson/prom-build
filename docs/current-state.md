@@ -246,3 +246,7 @@ Local verification on Node 22 (v22.23.5), `bash scripts/development.sh verify`: 
 ### Marketing homepage — December 6, 2026
 
 The approved homepage presents the existing door workflow using actual fictional-data screenshots, an enlargement dialog, plain before/during/after copy and a direct link to the pilot enquiry form. Future sales/texts/forms remain labeled in development. See `public-site-hosting.md` for verification and release evidence.
+
+## Parent texting development candidate — December 3, 2026
+
+The isolated `codex/parent-texting` branch adds endpoint-bound invitations/Verify/consent, organizer Messages and guardian enrollment, reconciliation-aware atomic notices, default-disabled Twilio dispatch, authenticated STOP/status handling, conservative unknown acceptance, reviewed correction recovery and retention/restore controls. These are local development changes, not merged or deployed capabilities. Attendance/correction production behavior remains the current-main baseline. See [implementation progress and gates](parent-texting-progress.md) and the [reviewed plan](parent-texting-plan.md). No real SMS or hosted migration has been performed for this candidate.
