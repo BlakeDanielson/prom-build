@@ -8,6 +8,7 @@ import {
   readPendingAttendance,
   persistPendingAttendance,
   clearPendingAttendance,
+  recoveryStorage,
   type PendingAttendance,
 } from '@/lib/live/recovery';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -82,7 +83,7 @@ export default function DoorPanel({
     void attendanceRecoveryKey(eventId, token, organizerId)
       .then((key) => {
         if (!active) return;
-        const marker = readPendingAttendance(sessionStorage, key, eventId);
+        const marker = readPendingAttendance(recoveryStorage(token), key, eventId);
         setRecoveryKey(key);
         setRecovered(marker);
         setRecoveryReady(true);
@@ -251,7 +252,7 @@ export default function DoorPanel({
         );
         return;
       }
-      clearPendingAttendance(sessionStorage, recoveryKey);
+      clearPendingAttendance(recoveryStorage(token), recoveryKey, recovered.requestId);
       setRecovered(null);
       setPending(null);
       setConfirm(null);
@@ -283,7 +284,7 @@ export default function DoorPanel({
     }
     if (recoveryBlocked || !recoveryKey) return;
     try {
-      persistPendingAttendance(sessionStorage, recoveryKey, {
+      persistPendingAttendance(recoveryStorage(token), recoveryKey, {
         version: 1,
         eventId,
         attendeeId: attempt.person.id,
@@ -336,7 +337,7 @@ export default function DoorPanel({
               'The retry was rejected, but the original save may have completed. Resolve its result before continuing.',
             );
           } else {
-            clearPendingAttendance(sessionStorage, recoveryKey);
+            clearPendingAttendance(recoveryStorage(token), recoveryKey, attempt.request);
             setPending(null);
             setNotice(
               error.code === 'P0002'
@@ -356,7 +357,7 @@ export default function DoorPanel({
           setNotice('Save not confirmed. Retry this same action to safely check its result.');
         }
       } else {
-        clearPendingAttendance(sessionStorage, recoveryKey);
+        clearPendingAttendance(recoveryStorage(token), recoveryKey, attempt.request);
         setPending(null);
         setSaved(attempt);
         setSearch(false);
