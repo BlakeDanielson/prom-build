@@ -63,7 +63,13 @@ export function persistPendingAttendance(storage: Storage, key: string, marker: 
   storage.setItem(key, raw);
   if (storage.getItem(key) !== raw) throw new Error('Recovery storage unavailable');
 }
-export function clearPendingAttendance(storage: Storage, key: string) {
+export function clearPendingAttendance(storage: Storage, key: string, requestId?: string) {
+  // Tabs sharing a volunteer pass share its marker: a finished request never clears a newer one.
+  const raw = requestId ? storage.getItem(key) : null;
+  if (raw !== null && JSON.parse(raw)?.requestId !== requestId) return;
   storage.removeItem(key);
   if (storage.getItem(key) !== null) throw new Error('Recovery storage unavailable');
 }
+// A volunteer pass is kept in localStorage, so its marker is too: a discarded tab must not
+// reopen the door with its unresolved save forgotten. Organizer markers stay with their tab.
+export const recoveryStorage = (token: string | null) => (token ? localStorage : sessionStorage);

@@ -247,6 +247,24 @@ Local verification on Node 22 (v22.23.5), `bash scripts/development.sh verify`: 
 
 The approved homepage presents the existing door workflow using actual fictional-data screenshots, an enlargement dialog, plain before/during/after copy and a direct link to the pilot enquiry form. Future sales/texts/forms remain labeled in development. See `public-site-hosting.md` for verification and release evidence.
 
+## Volunteer door access survives a discarded tab — December 6, 2026
+
+Merged to main on December 8, 2026. Awaits a physical iPhone retest. Addresses the most serious Cedar Ridge rehearsal finding of December 5, 2026 (results rows CR-039 and 3.1): the iPhone door page twice fell back to "Open your private volunteer link" while its pass was unexpired and unrevoked.
+
+Cause, not proven: the pass lived only in the tab's session storage and was removed from the address, so nothing could reopen the door once that tab's storage was gone. Nobody has reproduced the loss on an iPhone. Storage that refuses writes is ruled out for these two occurrences, because both passes had already saved attendance, and every save first writes and re-reads a recovery marker in the same storage.
+
+- **The pass is kept for the device.** `/door` stores the pass in `localStorage` under the event, so a reload, a discarded and restored tab, or a new tab at the same door address reconnects. The fragment is still removed from the address. See [decisions](decisions.md) for the shared-phone trade-off.
+- **"End this device session" removes it** and closes other open door pages in that browser (a page with an unresolved save closes once the save is resolved). A reload then asks for the link.
+- **The recovery marker moves with the pass.** For volunteer passes the unresolved-save marker is also in `localStorage`, so a reopened door still blocks on "Resolve interrupted attendance". Organizer markers stay in the tab's session storage. Because tabs sharing a pass now share one marker, a finished request clears the marker only when it is its own.
+- **Storage unavailable is said out loud.** If the browser cannot store the pass, the door works in that page and shows "This device cannot keep your volunteer link…"; a reload asks for the link. Saving attendance stays blocked on such a device, as before.
+- **Unchanged:** an expired or revoked pass closes the door screen and nothing is written; passes are event-scoped; the pass and ticket codes are not in problem reports.
+
+Not included: moving a pass that an already-open page holds in session storage (no live passes existed when this was written), and any server-side session for volunteers.
+
+Local verification on Node 22, `bash scripts/development.sh verify`: formatting, lint (0 errors, 31 existing warnings), typecheck, production build, all 74 unit/database tests (new: a finished request does not clear another request's marker) and all 140 desktop/mobile Chromium journeys passed. `setup` was run as `npm ci` only, because this container's Chromium is pre-installed. New journeys in `tests/browser/door-session.spec.ts` (each failed on main before the change): the door reopened in a new page of the same browser context after the first page is closed, then reloaded, then ended; an unresolved save found again from a new page; and storage that throws. These run in desktop and mobile Chromium, which cannot discard a tab the way iOS Safari does. They prove the door no longer depends on the tab's session storage, not that the iPhone problem is gone. No hosted or physical-device test was run.
+
+Physical retest (iPhone Safari, fictional data): open the volunteer link; check one attendee in; lock the phone for ten minutes; unlock and confirm the door screen is still connected; reload and confirm again; tap "End this device session" and confirm a reload asks for the link.
+
 ## Parent texting development candidate — December 3, 2026
 
 The isolated `codex/parent-texting` branch adds endpoint-bound invitations/Verify/consent, organizer Messages and guardian enrollment, reconciliation-aware atomic notices, default-disabled Twilio dispatch, authenticated STOP/status handling, conservative unknown acceptance, reviewed correction recovery and retention/restore controls. On December 8, 2026 the branch was merged onto current main for review (PR branch `claude/parent-texting-merge`), with its migrations renumbered to `20261215000000`–`20261215070000` and withdrawal/archive guards added. It is still switched off and not deployed or applied to the hosted database. Attendance/correction production behavior remains the current-main baseline. See [implementation progress and gates](parent-texting-progress.md) and the [reviewed plan](parent-texting-plan.md). No real SMS or hosted migration has been performed for this candidate.

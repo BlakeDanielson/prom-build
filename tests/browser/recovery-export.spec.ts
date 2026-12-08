@@ -28,7 +28,9 @@ async function lookup(page: Page) {
 }
 async function markers(page: Page) {
   return page.evaluate(() =>
-    Object.entries(sessionStorage).filter(([key]) => key.startsWith('nightlight-recovery:')),
+    [...Object.entries(sessionStorage), ...Object.entries(localStorage)].filter(([key]) =>
+      key.startsWith('nightlight-recovery:'),
+    ),
   );
 }
 

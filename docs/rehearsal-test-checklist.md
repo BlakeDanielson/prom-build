@@ -128,6 +128,7 @@ Scanner change: [PR #21](https://github.com/BlakeDanielson/prom-build/pull/21), 
 | V02 | [ ] | Volunteer performs a cleared arrival and departure using fictional attendees. | Confirmation, history actor and counts correct; terminal checkout enforced. |
 | V03 | [ ] | Revoke volunteer pass while its page is open, then attempt a new action. Separately test actual expiration. | New writes fail at database authorization; stale UI does not grant access. Keep uncertain operations recoverable or escalated to lead. |
 | V04 | [ ] | Use two distinct event passes and attempt cross-event access; inspect visible data with distinctive fictional private notes. | Passes cannot cross events and notes remain organizer-only. |
+| V05 | [ ] | On a physical iPhone in Safari: open the volunteer link, check a fictional attendee in, lock the phone for ten minutes, unlock, then reload. Then tap "End this device session" and reload. | Door screen still connected after the unlock and after the reload, with no new link needed; after ending the session a reload asks for the link. Not yet run on the device-kept pass (December 6, 2026). |
 
 ## Interrupted saves, concurrent operators and authority
 
