@@ -10,8 +10,8 @@ import { site } from '../site.mjs';
   <section class="page-head wrap">
     <p class="eyebrow">Privacy and data</p>
     <h1>What we hold, who sees it and what we never do.</h1>
-    <p class="lede">After-prom involves students, so this page is written to be read, not skimmed past. It describes how Schoolstub works today.</p>
-    <p class="fine">Last updated December 6, 2026. This is a plain-language summary. A formal privacy policy and terms of service are being prepared with a lawyer and will be linked here before any real event runs on Schoolstub.</p>
+    <p class="lede">After-prom involves students, so this page is written to be read, not skimmed past. It describes the attendance workflow and parent texting included in the pilot.</p>
+    <p class="fine">Last updated December 8, 2026. This is a plain-language summary. A formal privacy policy and terms of service are being prepared with a lawyer and will be linked here before any real event runs on Schoolstub.</p>
   </section>
 
   <section class="wrap prose">
@@ -26,7 +26,10 @@ import { site } from '../site.mjs';
         <tr><td>Check-in and checkout times</td><td>The attendance record</td><td>Your organizers and your door volunteers</td></tr>
       </tbody>
     </table>
-    <p>We do not ask for dates of birth, home addresses, phone numbers, student ID numbers issued by a school, grades, health information or photos. Please do not put them in a roster.</p>
+    <p>We do not ask for dates of birth, home addresses, student ID numbers issued by a school, grades, health information or photos. Please do not put them in a roster.</p>
+
+    <h2>Parent texts for the pilot</h2>
+    <p>Parent texting uses an organizer-approved connection to a student, a verified phone number and a separate opt-in for that event. Phone numbers are stored encrypted; organizers see masked contact details. Door volunteers and ticket holders do not see parent contact or consent records. We keep consent and message-status records to manage updates and opt-outs. Parents can reply STOP to stop texts.</p>
 
     <h2>What we never do</h2>
     <ul>
@@ -57,6 +60,7 @@ import { site } from '../site.mjs';
         <tr><td>Supabase</td><td>Stores the database and handles organizer sign-in</td></tr>
         <tr><td>Vercel</td><td>Hosts the website and the application</td></tr>
         <tr><td>Resend</td><td>Delivers ticket and invitation emails</td></tr>
+        <tr><td>Twilio</td><td>Verifies parent phone numbers and sends attendance texts for the pilot, processing recipient numbers and message content</td></tr>
         <tr><td>Google Workspace</td><td>Our own email, including messages you send us</td></tr>
       </tbody>
     </table>

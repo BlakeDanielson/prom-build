@@ -61,3 +61,7 @@ Previous marketing production deployment: `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, co
 Implementation commit `60d5588eb09da72c7c2e85353945e168d957d6ed` is backed up on `codex/homepage-redesign-20261206`, PR #33. On December 6, both the Vercel connector and its authenticated CLI fallback refused the same scoped deployment request with HTTP 402, `api-deployments-free-per-day` (more than 100 deployments; retry after 86400 seconds). No new preview or production deployment was created. No billing or plan settings were changed.
 
 Rechecked `schoolstub.com`: still READY on `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, commit `a094de8720421ff73290cd8d89faa4ef4d5e5f6e`. The new design is not live. After the quota resets (or the owner resolves the plan limit), finish CI/merge and deploy the exact approved commit to the marketing project, then check live assets, CSP, mobile layout, dialogs and pilot navigation. Do not treat this record as hosted acceptance.
+
+## Pilot texting copy — December 8, 2026
+
+Prepared marketing copy at the owner’s direction: parent arrival/departure texts are built for and included in the pilot. Updated homepage, how-it-works, pilot offer, about and privacy summary; engineering activation and acceptance remain open. Node 22: eight marketing tests passed; Astro static build passed with telemetry disabled; generated HTML assertions and whitespace checks passed. No browser/device test, contact submission, real SMS, deployment or production configuration change was performed. This is branch evidence, not a live-site release.

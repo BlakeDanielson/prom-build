@@ -31,7 +31,7 @@ The contact form function (`api/contact.js`) runs only on Vercel. Locally the fo
 ## Content rules
 
 - Every product image is a real screen of the deployed workspace with fictional names. No mock-ups.
-- A feature that is not deployed is labelled "In development" wherever it appears. Online ticket sales are described as in development for spring 2027 events, on Blake's direction of December 6, 2026.
+- Parent arrival/departure texting is advertised as built for and included in the pilot, per Blake’s December 8 direction. Internal activation and acceptance gates remain open; do not claim completed real-message tests or guaranteed delivery. Other features that are not deployed are labelled "In development" wherever they appear. Online ticket sales are described as in development for spring 2027 events, on Blake's direction of December 6, 2026.
 - Capacity is stated as up to 200 attendees.
 - No invented customers, counts, logos, testimonials, compliance badges or safety guarantees.
 - Clearance is the organizer's own record, not a signature or payment check. A departure is leaving the event, not arriving home.

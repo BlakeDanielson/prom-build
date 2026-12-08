@@ -11,3 +11,7 @@ The PR author reports 91 passing unit/database tests, formatting, lint, typechec
 References: [implementation progress](parent-texting-progress.md), [current state](current-state.md), [pilot readiness](pilot-readiness.md). Historical sections still describe SMS as unimplemented; the merged implementation supersedes that software-status claim, while launch acceptance remains open.
 
 This review was recorded in an isolated checkout. The original School Ticket checkout and its pre-existing modified/untracked files were left unchanged; their backup status was not re-audited in this scoped repository review. Only this new public review note is included in its backup branch.
+
+## Subsequent owner direction
+
+Blake approved advertising texting as built for and included in the pilot, without putting the remaining activation work in the marketing headline. This supersedes the suggested public wording above. Engineering acceptance remains open; see the December 8 decision and pilot-readiness update.
