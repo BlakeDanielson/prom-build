@@ -65,3 +65,13 @@ Rechecked `schoolstub.com`: still READY on `dpl_CnUmrYU51yrSMd6eTJQXc64m2WzY`, c
 ## Pilot texting copy — December 8, 2026
 
 Prepared marketing copy at the owner’s direction: parent arrival/departure texts are built for and included in the pilot. Updated homepage, how-it-works, pilot offer, about and privacy summary; engineering activation and acceptance remain open. Node 22: eight marketing tests passed; Astro static build passed with telemetry disabled; generated HTML assertions and whitespace checks passed. No browser/device test, contact submission, real SMS, deployment or production configuration change was performed. This is branch evidence, not a live-site release.
+
+### Published pilot texting offer — December 8, 2026
+
+PR #35 was squash-merged with owner authorization as `92319f51382ed7d0c51569eae01bc881ce597250`. Vercel’s Git integration built production deployment `dpl_Anw78cdC7GBYk8eeUd7ZdzJTMo8a` in `schoolstub-site` (`prj_v41p9ZTxWGzVSl70cvuBEXcTuuZz`); the schoolstub.com alias was independently checked as READY on that exact SHA. Previous production/rollback reference: `dpl_5BhGgyQtZQMKwNUqixjvMKqGcsus`, SHA `24894b31a8e3ce88a1b1c5985447a627f100400a`.
+
+Pre-merge GitHub run `48138879163` passed both verify and public-site jobs, including all 140 desktop/mobile platform browser journeys. On the real production domain, read-only Chromium checks passed for home, how-it-works, pilot, about and privacy at 1440, 390 and 320px (15 page/viewport combinations). Every page returned 200; expected texting copy was present; no horizontal overflow, broken images, console errors or uncaught page errors were observed. The homepage texting FAQ, screenshot dialog/Escape and pilot CTA/form navigation also passed at each width. No form was submitted and no real SMS or physical-device test was performed. Publishing this copy did not enable SMS or change provider/database configuration.
+
+The read-only [hosted smoke script](rehearsals/public-site-2026-12-08/check-live.cjs) records the checks above; run after installing the root Playwright dependencies and Chromium. A deployment-scoped Vercel runtime-log query found no error/fatal entries in the 15-minute window ending 19:17 UTC. Static-page checks do not exercise contact-function sending.
+
+Exact merged-commit GitHub run `48139864748` also completed successfully for `92319f51382ed7d0c51569eae01bc881ce597250` (verify and public-site). Release evidence is saved separately on `codex/pilot-texting-release-evidence-20261208`; no extra production merge is required to serve the approved copy.
