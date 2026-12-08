@@ -97,7 +97,14 @@ export default function Workspace() {
   const [active, setActive] = useState<Event | null>(null);
   const [roster, setRoster] = useState<Person[]>([]);
   const [view, setView] = useState<
-    'overview' | 'attendees' | 'team' | 'activity' | 'settings' | 'scanner' | 'reconcile' | 'messages'
+    | 'overview'
+    | 'attendees'
+    | 'team'
+    | 'activity'
+    | 'settings'
+    | 'scanner'
+    | 'reconcile'
+    | 'messages'
   >('overview');
   const [person, setPerson] = useState<Person | null>(null),
     [query, setQuery] = useState('');
