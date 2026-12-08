@@ -35,7 +35,7 @@ Most of this evidence is usability research or vendor data, not controlled tests
 
 These follow the contributor guide and apply to every page:
 
-- A feature that is not deployed carries an "in development" label wherever it appears, including the hero. No dates are promised.
+- December 8 exception approved by Blake: advertise parent arrival/departure texting as built for and included in the pilot. Keep activation and acceptance status in engineering documentation; do not imply real SMS testing has already passed. Other undeployed features retain their development labels.
 - Screenshots and clips show only the deployed workspace, with fictional names.
 - Stated capacity is 20–200 attendees.
 - No invented customers, counts, logos, testimonials or safety guarantees.

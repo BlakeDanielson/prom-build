@@ -8,7 +8,7 @@ Updated December 2, 2026. Target planning window: April 2027 or later, subject t
 
 Blake wants a free first pilot. Plan for one event with 20–200 attendees, with Schoolstub's platform fee waived and an agreed setup/training/support window. Keep ticket sales with the organizer's existing provider. Ask for a rehearsal and post-event feedback; testimonials are optional and only after a successful event. A later $1 per paid ticket platform fee is a pricing hypothesis, not an implemented charge or an all-inclusive processing price. Complimentary tickets would be excluded under that proposed model. Do not promise unlimited onsite support at that price.
 
-The pilot should prove a clear roster → organizer review → ticket → confirmed arrival/departure → closeout workflow. Parent notifications are an undecided scope item until an organizer confirms their need; never advertise them as working before delivery is verified. The current application cannot run a real event yet.
+The pilot should prove a clear roster → organizer review → ticket → confirmed arrival/departure → closeout workflow. Parent arrival/departure notifications are included in the pilot offer by Blake’s December 8 direction and advertised as built for the pilot. The merged implementation still requires activation and end-to-end acceptance before the event. The current application cannot run a real event yet.
 
 ## Delivery checklist
 
@@ -19,7 +19,7 @@ The pilot should prove a clear roster → organizer review → ticket → confir
 | Ticket distribution and replacement | Engineering + organizer | Printable batches/mobile links deployed and hosted-verified December 2; Schoolstub email configured with a fictional ticket reported delivered. Rehearse print/phone use, recipient accuracy, retries and revocation. Email uses individual confirmed recipients; automated bulk sending remains out of scope. |
 | Attendance correction and recovery | Engineering | Same-tab reload recovery deployed; hosted saved/cancelled settlement checks passed. Event-lead-only audited corrections are deployed with hosted separate-connection race acceptance; preserve original history and operation identity. No silent re-entry or deletion of original events. |
 | Closeout and fallback | Engineering + organizer | Organizer roster/attendance CSV deployed; real five-row download verified. Paper roster and reconciliation are deployed, pending organizer/physical rehearsal; identify event lead for exceptions. A network outage must not produce false digital confirmations. |
-| Parent messaging, if in pilot scope | Engineering + organizer | Open. Verify contacts and consent, define message wording, atomically queue notices with attendance, handle retries/duplicates/delivery failures and opt-outs. Never imply a departure scan proves arrival at home. |
+| Parent messaging, included in pilot scope | Engineering + organizer | Built and merged in PR #34; activation and acceptance open. Complete hosted setup, sender approval, scheduler configuration, concurrency/load and adult-phone delivery/opt-out rehearsal. Verify contacts and consent and rehearse failure handling. Never imply a departure scan proves arrival at home. |
 | Data handling and environment readiness | Blake + engineering | Open. Agree minimal fields, access, retention/deletion, support responsibilities and needed school/venue approval. Verify hosted Auth/RLS, monitoring and recovery; use synthetic records until authorized. |
 | Device and venue rehearsal | Blake + volunteers | Open. Physical iPhone/Android, four intended operator devices, 200 synthetic attendees or actual planned smaller load, printed/displayed tickets, poor light and network loss. |
 | Launch decision | Blake + organizer | Open. All in-scope blockers resolved; signed-off rehearsal results, named support contacts, rollback/fallback and device/pass plan. |
@@ -32,7 +32,7 @@ See [the consolidated delivery plan](delivery-plan.md) for the latest cross-chat
 1. Admission readiness and recovery/export are deployed and hosted-verified. Repeat the flow on intended physical devices.
 2. Rehearse configured email delivery and physical printing; use the pilot organizer's existing agreements initially if appropriate. Custom agreement collection can be a later module.
 3. Rehearse deployed audited corrections and paper reconciliation with the designated event lead before relying on Schoolstub at a real door.
-4. Implement parent contact/consent and reliable messaging if promised for the pilot.
+4. Activate and verify the merged parent texting implementation for the pilot, following its launch gates.
 5. Run the complete venue/device rehearsal, then make a go/no-go decision.
 
 Recruitment can proceed alongside implementation. December/January: identify organizers and rehearse the core flow. February: resolve delivery/recovery and agreed messaging scope. March: complete hosted/device/venue acceptance. These are planning targets, not committed delivery dates or verified school calendars.
@@ -62,4 +62,4 @@ Export and reconcile a fictional roster containing no-shows, inside and departed
 
 ## Parent texting candidate — December 3, 2026
 
-Parent texting is being implemented in an isolated branch with provider mocks and embedded database tests. It remains unavailable in production and is not a readiness checkmark. Before promising it, complete the [candidate launch gates](parent-texting-progress.md): isolated real Auth/RLS/concurrency and scheduler evidence, correct sender/consent/support setup, controlled adult-phone carrier tests, retention/restore rehearsal and exact-commit rollout. Development authorization does not authorize production migration, provider spending or real SMS.
+Parent texting was merged in PR #34 on December 8 and is advertised as built for the pilot by owner direction. Activation and real-event readiness remain open. Before using it at an event, complete the [candidate launch gates](parent-texting-progress.md): isolated real Auth/RLS/concurrency and scheduler evidence, correct sender/consent/support setup, controlled adult-phone carrier tests, retention/restore rehearsal and exact-commit rollout. Development authorization does not authorize production migration, provider spending or real SMS.

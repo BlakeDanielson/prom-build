@@ -250,3 +250,7 @@ The approved homepage presents the existing door workflow using actual fictional
 ## Parent texting development candidate — December 3, 2026
 
 The isolated `codex/parent-texting` branch adds endpoint-bound invitations/Verify/consent, organizer Messages and guardian enrollment, reconciliation-aware atomic notices, default-disabled Twilio dispatch, authenticated STOP/status handling, conservative unknown acceptance, reviewed correction recovery and retention/restore controls. On December 8, 2026 the branch was merged onto current main for review (PR branch `claude/parent-texting-merge`), with its migrations renumbered to `20261215000000`–`20261215070000` and withdrawal/archive guards added. It is still switched off and not deployed or applied to the hosted database. Attendance/correction production behavior remains the current-main baseline. See [implementation progress and gates](parent-texting-progress.md) and the [reviewed plan](parent-texting-plan.md). No real SMS or hosted migration has been performed for this candidate.
+
+## Pilot messaging offer — December 8, 2026
+
+Owner direction: parent arrival/departure texting is included in the pilot and marketed as “built for the pilot.” PR #34 contains the implementation; verification/dispatch remain gated and launch acceptance is still open. Marketing copy changes do not activate SMS. See [pilot readiness](pilot-readiness.md) and [implementation gates](parent-texting-progress.md).
