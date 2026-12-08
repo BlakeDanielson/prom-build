@@ -212,6 +212,8 @@ test('migration backfills existing scans without changing original timestamps or
     await db.exec('reset role');
     for (const f of files.filter((f) => f >= files.find((f) => f.includes('reconciliation'))!))
       await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+    // Texting capture is additive: upgrading never backfills historical attendance into messages.
+    assert.equal((await db.query('select * from attendance_notice_intents')).rows.length, 0);
     await as();
     const after = await rpc('door_snapshot', [e, null]);
     assert.deepEqual(after.attendees, before.attendees);
