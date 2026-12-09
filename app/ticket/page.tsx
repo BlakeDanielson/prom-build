@@ -19,7 +19,7 @@ type Check =
   | 'checking'
   | 'verified'
   | 'unverified'
-  | 'slow'
+  | 'timed_out'
   | 'invalid'
   | 'bad_link'
   | 'unconfigured';
@@ -31,12 +31,14 @@ const notices: Record<Check, string> = {
   verified: 'Save the QR image before you travel. Keep this link private.',
   unverified:
     'You appear to be offline, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
-  slow:
+  timed_out:
     'The connection is slow, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
   invalid: 'Ticket unavailable. It may have been replaced or revoked. Contact your organizer.',
   bad_link: 'Ticket unavailable. Open the full private link from your organizer.',
   unconfigured: 'Ticket service is not configured. Contact your organizer.',
 };
+// States in which the QR stays on screen: only the database's own refusal hides it.
+const codeShown = new Set<Check>(['checking', 'verified', 'unverified', 'timed_out']);
 export default function MobileTicket() {
   const [card, setCard] = useState<Card | null>(null),
     [credential, setCredential] = useState(''),
@@ -71,9 +73,8 @@ export default function MobileTicket() {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
       });
-      const { data, error } = await db
-        .rpc('mobile_ticket', { p_credential: code })
-        .abortSignal(timeout.signal);
+      const request = db.rpc('mobile_ticket', { p_credential: code });
+      const { data, error } = await request.abortSignal(timeout.signal);
       if (rev !== revision.current) return;
       if (timeout.signal.aborted) {
         reportProblem({
@@ -82,7 +83,7 @@ export default function MobileTicket() {
           role: 'public',
           online: navigator.onLine,
         });
-        setCheck('slow');
+        setCheck('timed_out');
         return;
       }
       // Only the database's own rejection withdraws the code; a failed connection proves nothing.
@@ -122,7 +123,8 @@ export default function MobileTicket() {
         role: 'public',
         online: navigator.onLine,
       });
-      if (rev === revision.current) setCheck(timeout.signal.aborted ? 'slow' : 'unverified');
+      const result = timeout.signal.aborted ? 'timed_out' : 'unverified';
+      if (rev === revision.current) setCheck(result);
     } finally {
       clearTimeout(timer);
     }
@@ -150,9 +152,7 @@ export default function MobileTicket() {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [load]);
-  const showCode =
-    !concealed &&
-    (check === 'verified' || check === 'unverified' || check === 'slow' || check === 'checking');
+  const showCode = !concealed && codeShown.has(check);
   function download() {
     if (!canvas.current) return;
     const a = document.createElement('a');
