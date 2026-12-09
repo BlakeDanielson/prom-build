@@ -31,7 +31,8 @@ const notices: Record<Check, string> = {
   verified: 'Save the QR image before you travel. Keep this link private.',
   unverified:
     'You appear to be offline, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
-  slow: 'The connection is slow, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
+  slow:
+    'The connection is slow, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
   invalid: 'Ticket unavailable. It may have been replaced or revoked. Contact your organizer.',
   bad_link: 'Ticket unavailable. Open the full private link from your organizer.',
   unconfigured: 'Ticket service is not configured. Contact your organizer.',
