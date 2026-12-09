@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.mjs';
+---
+
+<Base
+  title="Terms of service"
+  description="The terms for using Schoolstub's website and event application, including the parent arrival and departure text program."
+>
+  <section class="page-head wrap">
+    <p class="eyebrow">Terms of service</p>
+    <h1>The terms for using Schoolstub.</h1>
+    <p class="fine">Effective December 9, 2026.</p>
+  </section>
+
+  <section class="wrap prose">
+    <p>These terms are an agreement between Blake Danielson, a sole proprietor doing business as Schoolstub in Denver, Colorado ("Schoolstub", "we"), and the person or organization using the Schoolstub website at schoolstub.com and the application at app.schoolstub.com (the "Service") ("you"). Our handling of personal information is described on our <a href="/privacy/">Privacy and data</a> page.</p>
+
+    <h2>1. The Service</h2>
+    <p>Schoolstub provides tools for event organizers to keep a roster, issue tickets, record check-in and checkout at the door and export an attendance record. For pilot events, parents and guardians who opt in can also receive text messages when their student arrives and departs (see section 5). Features marked "in development" are not part of the Service until we make them available.</p>
+
+    <h2>2. Accounts and your team</h2>
+    <p>You must give accurate information and keep your sign-in details private. You are responsible for the organizers you invite and the volunteers you give door links to, and for turning off access that is no longer needed. You must be at least 18 to create an account.</p>
+
+    <h2>3. Your data and your responsibilities</h2>
+    <p>You decide what information to enter and you are responsible for having the right to enter it, including any permission needed from a school, district, parent or guardian. You agree to enter only the information the Service asks for and not to enter sensitive information such as health details or identification numbers. You keep ownership of your data; you give us permission to process it to provide the Service.</p>
+
+    <h2>4. What Schoolstub does not do</h2>
+    <p>The Service records what organizers and volunteers enter. It does not supervise attendees, verify identity, confirm that a student has arrived home, or replace your own safety procedures, staffing or judgment. A check-in or checkout record shows that an operator recorded that action; it is not a guarantee of an attendee's location or wellbeing. An admission clearance is your own record of your review and is not an electronic signature or proof of payment. The Service requires an internet connection to save attendance, and you are responsible for a backup process if the connection fails.</p>
+
+    <h2>5. Parent arrival and departure texts</h2>
+    <ul>
+      <li><strong>Program:</strong> Schoolstub event attendance texts. A parent or guardian approved by the event organizer can opt in, for one student and one event, to texts when that student is checked in at the event and when the student is checked out.</li>
+      <li><strong>How you opt in:</strong> the organizer sends you a private invitation link. You verify your phone with a one-time code, read the disclosure and tick an unticked box to opt in. Texts are optional and never a condition of admission.</li>
+      <li><strong>How many texts:</strong> usually 3 per student per event: a confirmation when you opt in, an arrival text and a departure text. Occasionally an organizer sends a reviewed correction. Texts are sent only during the event window plus 30 minutes.</li>
+      <li><strong>Cost:</strong> message and data rates may apply. Schoolstub does not charge parents for texts.</li>
+      <li><strong>Stopping:</strong> reply STOP at any time to stop texts from our number. You can also ask the event organizer to record your withdrawal.</li>
+      <li><strong>Help:</strong> reply HELP, or email <a href={`mailto:${site.email}`}>{site.email}</a>.</li>
+      <li><strong>Limits:</strong> texts may be delayed or not delivered. Mobile carriers are not liable for delayed or undelivered messages. A departure text does not confirm pickup or arrival home. This is not an emergency service or a monitored chat.</li>
+      <li><strong>Privacy:</strong> we do not share your mobile number or your text opt-in with third parties for marketing. See our <a href="/privacy/">Privacy and data</a> page.</li>
+    </ul>
+
+    <h2>6. Acceptable use</h2>
+    <p>You will not misuse the Service, attempt to access another organization's data, interfere with its operation, or use it for unlawful purposes.</p>
+
+    <h2>7. Fees</h2>
+    <p>The first pilot is provided at no charge. Pricing is not yet set. We will agree any fees with you in writing before you are charged anything.</p>
+
+    <h2>8. Availability and changes</h2>
+    <p>We work to keep the Service available but do not promise uninterrupted operation. We may change or discontinue features and will give reasonable notice of changes that materially reduce the Service.</p>
+
+    <h2>9. Ending use</h2>
+    <p>You may stop using the Service at any time and ask us to delete your data. We may suspend or end access for breach of these terms or risk to the Service or others.</p>
+
+    <h2>10. Disclaimers</h2>
+    <p>The Service is provided "as is" to the extent permitted by law, without warranties of merchantability, fitness for a particular purpose or non-infringement.</p>
+
+    <h2>11. Limitation of liability</h2>
+    <p>To the extent permitted by law, Schoolstub is not liable for indirect, incidental or consequential damages, and our total liability is limited to the greater of the fees you paid in the previous 12 months or $100.</p>
+
+    <h2>12. Governing law</h2>
+    <p>Colorado law governs these terms.</p>
+
+    <h2>13. Changes to these terms</h2>
+    <p>We will post changes on this page and notify organizers by email before material changes take effect.</p>
+
+    <h2>14. Contact</h2>
+    <p>Schoolstub, Denver, Colorado. <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+  </section>
+</Base>

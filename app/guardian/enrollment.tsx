@@ -127,6 +127,10 @@ export default function GuardianEnrollment() {
             {context.timezone}).
           </p>
           <p>{disclosure}</p>
+          <p>
+            Read our <a href="https://schoolstub.com/terms/">terms</a> and{' '}
+            <a href="https://schoolstub.com/privacy/">privacy policy</a>.
+          </p>
           <p>Event support: {context.support}</p>
           <label>
             <input
