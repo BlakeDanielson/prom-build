@@ -1,6 +1,9 @@
 # Legal drafts
 
-Drafts for review by a lawyer. **Not published and not legal advice.** They were written from how the product works on December 6, 2026 and have not been reviewed.
+Drafts for review by a lawyer.
+
+December 9, 2026: a terms page built from the terms draft is published at schoolstub.com/terms (with a parent text section for Twilio's toll-free verification), and schoolstub.com/privacy serves as the privacy policy. Neither has had legal review; these drafts remain the place for that review.
+ **Not published and not legal advice.** They were written from how the product works on December 6, 2026 and have not been reviewed.
 
 - [privacy-policy.md](privacy-policy.md)
 - [terms-of-service.md](terms-of-service.md)

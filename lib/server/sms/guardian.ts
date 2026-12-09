@@ -11,7 +11,7 @@ import {
   token,
 } from './runtime';
 export const consentDisclosure =
-  'I agree to receive Schoolstub arrival and departure texts for this student and event, including reviewed corrections. Participation is optional and does not affect admission. Message and data rates may apply. Messages may be delayed or missing and can appear on a phone lock screen. Departure does not confirm pickup or arrival home. Reply STOP to stop texts from this sender across events, or HELP for support. This is not an emergency or monitored chat service.';
+  'I agree to receive Schoolstub arrival and departure texts for this student and event, including reviewed corrections. Participation is optional and does not affect admission. Usually 3 texts per event: an opt-in confirmation, arrival and departure, plus any reviewed correction. Message and data rates may apply. Messages may be delayed or missing and can appear on a phone lock screen. Departure does not confirm pickup or arrival home. Reply STOP to stop texts from this sender across events, or HELP for support. This is not an emergency or monitored chat service. Terms: schoolstub.com/terms. Privacy: schoolstub.com/privacy.';
 function sessionHash(request: Request) {
   const value = request.headers
     .get('cookie')
