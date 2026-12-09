@@ -212,21 +212,29 @@ test('door blocks uncleared QR and roster admission, handles changed clearance a
     await page.getByLabel('Scan or paste ticket code', { exact: true }).fill(credential);
     await page.getByRole('button', { name: 'Look up QR ticket', exact: true }).click();
   }
+  // A blocked scan is a loud refusal that names the person, with nothing to confirm.
+  const refusal = page.getByRole('alert');
   await lookup();
-  await expect(page.getByRole('button', { name: 'Confirm check-in', exact: true })).toBeDisabled();
-  await expect(page.getByText(/Check-in blocked/)).toBeVisible();
+  await expect(refusal.getByRole('heading', { name: 'Not cleared to enter' })).toBeVisible();
+  await expect(refusal.getByText(/^Do not admit Fictional Door Guest yet\./)).toBeVisible();
+  await expect(refusal.getByText('Roster ID: PILOT-002', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirm check-in', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Ticket found/)).toHaveCount(0);
   expect(saves).toBe(0);
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear and scan next', exact: true }).click();
+  await expect(refusal.getByRole('heading', { name: 'Not cleared to enter' })).toHaveCount(0);
   status = undefined;
   await lookup();
-  await expect(page.getByRole('button', { name: 'Confirm check-in', exact: true })).toBeDisabled(); // Older/unavailable schema must fail closed.
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // Older/unavailable schema must fail closed.
+  await expect(refusal.getByRole('heading', { name: 'Not cleared to enter' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirm check-in', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear and scan next', exact: true }).click();
   status = 'cleared';
   await lookup();
   await page.getByRole('button', { name: 'Confirm check-in', exact: true }).click();
-  await expect(
-    page.getByText('Admission is not cleared. Ask the organizer to review this attendee.'),
-  ).toBeVisible();
+  // Clearance withdrawn between scan and save: the database refuses and the door says so loudly.
+  await expect(refusal.getByRole('heading', { name: 'Not cleared to enter' })).toBeVisible();
+  await expect(refusal.getByText(/^Do not admit Fictional Door Guest yet\./)).toBeVisible();
   expect(saves).toBe(1);
   await expect(page.getByRole('button', { name: 'Retry unconfirmed action' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Scan next ticket' })).toHaveCount(0);

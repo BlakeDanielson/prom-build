@@ -83,9 +83,13 @@ test('camera decodes QR pixels and duplicate scans cannot toggle attendance', as
     .getByRole('textbox', { name: 'Scan or paste ticket code', exact: true })
     .fill(credential);
   await page.getByRole('button', { name: 'Look up QR ticket', exact: true }).click();
+  // A duplicate scan is a loud, named refusal, never a second write.
+  const refusal = page.getByRole('alert');
+  await expect(refusal.getByRole('heading', { name: 'Already inside' })).toBeVisible();
   await expect(
-    page.getByText('Already checked in. No attendance changed.', { exact: true }),
+    refusal.getByText(/^QR Fictional Guest checked in at .+\. No attendance changed\.$/),
   ).toBeVisible();
+  await expect(refusal.getByText('Roster ID: QR-001', { exact: true })).toBeVisible();
   expect(saves).toBe(1);
   await page.getByRole('button', { name: 'Check out', exact: true }).click();
   // Decode the same QR from a PNG file through the real image path.
@@ -132,6 +136,12 @@ test('camera denial and foreign codes fail without attendance writes', async ({ 
           attendees: [],
         },
       });
+    else if (route.request().url().endsWith('/explain_ticket_refusal'))
+      // A database without the refusal lookup yet: the door falls back to the generic refusal.
+      await route.fulfill({
+        status: 404,
+        json: { code: 'PGRST202', message: 'Could not find the function' },
+      });
     else {
       expect(route.request().url()).toContain('resolve_ticket');
       lookups++;
@@ -146,13 +156,17 @@ test('camera denial and foreign codes fail without attendance writes', async ({ 
     .getByRole('textbox', { name: 'Scan or paste ticket code', exact: true })
     .fill('https://unrelated.example/ticket');
   await page.getByRole('button', { name: 'Look up QR ticket', exact: true }).click();
-  await expect(page.getByText(/This is not a Schoolstub ticket/)).toBeVisible();
+  await expect(
+    page.getByRole('alert').getByRole('heading', { name: 'Not a Schoolstub ticket' }),
+  ).toBeVisible();
   expect(lookups).toBe(0);
   await page
     .getByRole('textbox', { name: 'Scan or paste ticket code', exact: true })
     .fill(credential);
   await page.getByRole('button', { name: 'Look up QR ticket', exact: true }).click();
-  await expect(page.getByText(/Ticket unavailable: it may be invalid/)).toBeVisible();
+  await expect(
+    page.getByRole('alert').getByRole('heading', { name: 'Ticket not accepted' }),
+  ).toBeVisible();
   expect(lookups).toBe(1);
   await expect(page.getByRole('button', { name: /Confirm check/ })).toHaveCount(0);
 });

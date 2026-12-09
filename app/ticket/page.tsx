@@ -15,16 +15,24 @@ type Card = {
 };
 // The QR is the credential already in the private link, so it can be shown without a connection.
 // Only the door scan decides admission; an unverified code is labelled and never shows card details.
-type Check = 'checking' | 'verified' | 'unverified' | 'invalid' | 'bad_link' | 'unconfigured';
+type Check =
+  'checking' | 'verified' | 'unverified' | 'timed_out' | 'invalid' | 'bad_link' | 'unconfigured';
+// A check on a weak venue connection gives up after this long and still shows the code, so a
+// family is never left waiting on a spinner at the door.
+const TICKET_CHECK_TIMEOUT_MS = 8000;
 const notices: Record<Check, string> = {
   checking: 'Checking your ticket…',
   verified: 'Save the QR image before you travel. Keep this link private.',
   unverified:
     'You appear to be offline, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
+  timed_out:
+    'The connection is slow, so this ticket has not been re-checked. You can still show the code; staff will check it at the door.',
   invalid: 'Ticket unavailable. It may have been replaced or revoked. Contact your organizer.',
   bad_link: 'Ticket unavailable. Open the full private link from your organizer.',
   unconfigured: 'Ticket service is not configured. Contact your organizer.',
 };
+// States in which the QR stays on screen: only the database's own refusal hides it.
+const codeShown = new Set<Check>(['checking', 'verified', 'unverified', 'timed_out']);
 export default function MobileTicket() {
   const [card, setCard] = useState<Card | null>(null),
     [credential, setCredential] = useState(''),
@@ -52,13 +60,26 @@ export default function MobileTicket() {
       return;
     }
     setCheck('checking');
+    const timeout = new AbortController(),
+      timer = setTimeout(() => timeout.abort(), TICKET_CHECK_TIMEOUT_MS);
     try {
       const db = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
       });
-      const { data, error } = await db.rpc('mobile_ticket', { p_credential: code });
+      const request = db.rpc('mobile_ticket', { p_credential: code });
+      const { data, error } = await request.abortSignal(timeout.signal);
       if (rev !== revision.current) return;
+      if (timeout.signal.aborted) {
+        reportProblem({
+          area: 'ticket.check',
+          code: 'timeout',
+          role: 'public',
+          online: navigator.onLine,
+        });
+        setCheck('timed_out');
+        return;
+      }
       // Only the database's own rejection withdraws the code; a failed connection proves nothing.
       if (error) {
         // A replaced or revoked ticket is expected; only service failures are reported.
@@ -96,7 +117,10 @@ export default function MobileTicket() {
         role: 'public',
         online: navigator.onLine,
       });
-      if (rev === revision.current) setCheck('unverified');
+      const result = timeout.signal.aborted ? 'timed_out' : 'unverified';
+      if (rev === revision.current) setCheck(result);
+    } finally {
+      clearTimeout(timer);
     }
   }, []);
   useEffect(() => {
@@ -122,8 +146,7 @@ export default function MobileTicket() {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [load]);
-  const showCode =
-    !concealed && (check === 'verified' || check === 'unverified' || check === 'checking');
+  const showCode = !concealed && codeShown.has(check);
   function download() {
     if (!canvas.current) return;
     const a = document.createElement('a');

@@ -6,13 +6,17 @@ import { validTicketCredential } from '@/lib/live/tickets';
 export default function QrScanner({
   disabled,
   paused = false,
+  rejected = false,
   onRead,
+  onReject,
   mode,
   onModeChange,
   onFind,
 }: {
   disabled: boolean;
   paused?: boolean;
+  rejected?: boolean;
+  onReject?: () => void;
   mode: 'check_in' | 'check_out';
   onModeChange: (mode: 'check_in' | 'check_out') => void;
   onFind: () => void;
@@ -27,14 +31,14 @@ export default function QrScanner({
     generation = useRef(0);
   // Keep one capture stream; pause decoding while the parent resolves or confirms a ticket.
   // Latch synchronously before React renders, and require a removed/different QR before re-reading.
-  const latest = useRef({ disabled, paused, mode, onRead }),
+  const latest = useRef({ disabled, paused, mode, onRead, onReject }),
     latched = useRef(false),
     lastCode = useRef(''),
     emptyFrames = useRef(0);
   useEffect(() => {
-    latest.current = { disabled, paused, mode, onRead };
+    latest.current = { disabled, paused, mode, onRead, onReject };
     if (!paused) latched.current = false;
-  }, [disabled, paused, mode, onRead]);
+  }, [disabled, paused, mode, onRead, onReject]);
   const stop = useCallback(() => {
     generation.current++;
     latched.current = false;
@@ -63,7 +67,11 @@ export default function QrScanner({
     if (latest.current.disabled || latest.current.paused || latched.current) return;
     const trimmed = value.trim();
     if (!validTicketCredential(trimmed)) {
-      setNotice('This is not a Schoolstub ticket. Try again or use roster lookup.');
+      // The door shows a large refusal; without one, say it here.
+      if (latest.current.onReject) {
+        setNotice('');
+        latest.current.onReject();
+      } else setNotice('This is not a Schoolstub ticket. Try again or use roster lookup.');
       return;
     }
     setCode('');
@@ -197,7 +205,7 @@ export default function QrScanner({
           Check out
         </button>
       </div>
-      <div className="camera-stage">
+      <div className={rejected ? 'camera-stage rejected' : 'camera-stage'}>
         <video
           ref={video}
           muted

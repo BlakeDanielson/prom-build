@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ArrowLeft } from 'lucide-react';
+import { Check, ArrowLeft, X } from 'lucide-react';
 import QrScanner from './qr-scanner';
 import { admissionLabel, admissionStatus } from '@/lib/live/admission';
 import {
@@ -14,6 +14,17 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { problemCode } from '@/lib/live/diagnostics';
 import { reportProblem } from '@/lib/live/report';
+import {
+  accessEnded,
+  admissionRejection,
+  buzz,
+  notATicket,
+  parseTicketRefusal,
+  statusRejection,
+  ticketRejection,
+  type DoorRejection,
+  type TicketRefusal,
+} from '@/lib/live/door-messages';
 
 type Attendee = {
   id: string;
@@ -72,6 +83,13 @@ export default function DoorPanel({
   const [recovered, setRecovered] = useState<PendingAttendance | null>(null),
     [recoveryTick, setRecoveryTick] = useState(0);
   const [reconnecting, setReconnecting] = useState(false);
+  // A refused scan stays on screen, large and named, until the next scan or the volunteer clears it.
+  const [rejection, setRejection] = useState<DoorRejection | null>(null);
+  const reject = useCallback((next: DoorRejection) => {
+    setRejection(next);
+    setNotice('');
+    buzz();
+  }, []);
   const lastSuccess = useRef(0),
     failures = useRef(0),
     nextRefresh = useRef(0),
@@ -103,8 +121,8 @@ export default function DoorPanel({
   const recoveryBlocked = !recoveryReady || !!recoveryError || !!recovered;
   const resultHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (confirm || saved || pending || recovered) resultHeading.current?.focus();
-  }, [confirm, saved, !!pending, recovered]);
+    if (confirm || saved || pending || recovered || rejection) resultHeading.current?.focus();
+  }, [confirm, saved, !!pending, recovered, rejection]);
   const working = useRef(false),
     alive = useRef(true),
     revision = useRef(0);
@@ -134,6 +152,7 @@ export default function DoorPanel({
       setSnapshot(null);
       setConfirm(null);
       setSaved(null);
+      setRejection(null);
       setQuery('');
       setNotice(message);
     };
@@ -185,6 +204,7 @@ export default function DoorPanel({
         setSnapshot(null);
         setConfirm(null);
         setSaved(null);
+        setRejection(null);
       }
     };
     connection();
@@ -339,22 +359,28 @@ export default function DoorPanel({
           } else {
             clearPendingAttendance(recoveryStorage(token), recoveryKey, attempt.request);
             setPending(null);
-            setNotice(
-              error.code === 'P0002'
-                ? 'This interrupted request was cancelled. Refresh and confirm a new action.'
-                : error.code === 'P0003'
-                  ? 'This attendee was withdrawn by the organizer and cannot be checked in.'
-                  : error.code === 'P0001'
-                    ? 'Admission is not cleared. Ask the organizer to review this attendee.'
-                    : error.code === '40001'
-                      ? 'Another device changed this attendee. Review the refreshed status.'
-                      : error.code === '42501'
-                        ? 'Access unavailable. Ask your organizer to check your pass.'
-                        : 'This action is not allowed. Review the refreshed status.',
-            );
+            const name = attempt.person.name;
+            if (error.code === 'P0003')
+              reject({
+                title: 'Withdrawn',
+                detail: `${name} was withdrawn from this event by the organizer. Do not admit. Ask the organizer.`,
+                person: attempt.person,
+              });
+            else if (error.code === 'P0001') reject(admissionRejection(attempt.person));
+            else if (error.code === '42501') reject(accessEnded);
+            else
+              setNotice(
+                error.code === 'P0002'
+                  ? `${name}: this interrupted request was cancelled. Refresh and confirm a new action.`
+                  : error.code === '40001'
+                    ? `${name}: another device changed this attendee. Review the refreshed status.`
+                    : `${name}: this action is not allowed. Review the refreshed status.`,
+              );
           }
         } else {
-          setNotice('Save not confirmed. Retry this same action to safely check its result.');
+          setNotice(
+            `${attempt.person.name}: save not confirmed. Retry this same action to safely check its result.`,
+          );
         }
       } else {
         clearPendingAttendance(recoveryStorage(token), recoveryKey, attempt.request);
@@ -368,7 +394,10 @@ export default function DoorPanel({
       await refresh();
     } catch {
       problem('door.save', 'network', attempt.request);
-      if (alive.current) setNotice('Save not confirmed. Reconnect and retry this same action.');
+      if (alive.current)
+        setNotice(
+          `${attempt.person.name}: save not confirmed. Reconnect and retry this same action.`,
+        );
     } finally {
       working.current = false;
       if (alive.current) setBusy(false);
@@ -382,6 +411,7 @@ export default function DoorPanel({
     setBusy(true);
     setSaved(null);
     setConfirm(null);
+    setRejection(null);
     setNotice('Checking QR ticket…');
     try {
       const { data, error } = await db.rpc('resolve_ticket', {
@@ -391,23 +421,37 @@ export default function DoorPanel({
       });
       if (!alive.current) return;
       if (error) {
-        if (error.code !== '22023') problem('door.lookup', problemCode(error));
-        setNotice(
-          'Ticket unavailable: it may be invalid, revoked, for another event, or your access has ended.',
-        );
+        if (error.code === '22023') {
+          // The ticket was refused. Ask why, so the volunteer learns whose ticket it was. An older
+          // database without this lookup, or any failure, falls back to the generic refusal.
+          let refusal: TicketRefusal | null = null;
+          try {
+            const explained = await db.rpc('explain_ticket_refusal', {
+              p_event: eventId,
+              p_credential: credential,
+              p_token: token,
+            });
+            refusal = explained.error ? null : parseTicketRefusal(explained.data);
+          } catch {
+            refusal = null;
+          }
+          if (alive.current) reject(ticketRejection(refusal));
+        } else if (error.code === '42501') {
+          problem('door.lookup', '42501');
+          reject(accessEnded);
+        } else {
+          problem('door.lookup', problemCode(error));
+          setNotice('Could not check this ticket. Check your connection and scan it again.');
+        }
         return;
       }
-      if (
-        (action === 'check_in' && data.status !== 'not_arrived') ||
-        (action === 'check_out' && data.status !== 'inside')
-      ) {
-        setNotice(
-          data.status === 'departed'
-            ? 'This attendee has departed. Re-entry is disabled.'
-            : action === 'check_in'
-              ? 'Already checked in. No attendance changed.'
-              : 'This attendee has not checked in. No attendance changed.',
-        );
+      const refused = statusRejection(data, action);
+      if (refused) {
+        reject(refused);
+        return;
+      }
+      if (action === 'check_in' && admissionStatus(data.admission_status) !== 'cleared') {
+        reject(admissionRejection(data));
         return;
       }
       setConfirm({ person: data, action, request: crypto.randomUUID(), credential });
@@ -421,6 +465,7 @@ export default function DoorPanel({
     }
   }
   const attendees = snapshot?.attendees ?? [];
+  const recoveredPerson = recovered && attendees.find((p) => p.id === recovered.attendeeId);
   const filtered = attendees.filter((person) =>
     `${person.name} ${person.external_id}`.toLowerCase().includes(query.toLowerCase().trim()),
   );
@@ -489,6 +534,8 @@ export default function DoorPanel({
                     : recovered.action === 'check_in'
                       ? 'check-in'
                       : 'check-out'}{' '}
+                  {recoveredPerson &&
+                    `for ${recoveredPerson.name} (${recoveredPerson.external_id}) `}
                   needs to be resolved before another scan.
                 </p>
                 <p>
@@ -660,6 +707,31 @@ export default function DoorPanel({
               </ul>
               {!filtered.length && <p>No matching attendees.</p>}
             </section>
+          ) : rejection ? (
+            <div className="scan-result door-rejection" role="alert">
+              <div className="rejection-mark">
+                <X aria-hidden="true" />
+              </div>
+              <h2 ref={resultHeading} tabIndex={-1}>
+                {rejection.title}
+              </h2>
+              {rejection.person && (
+                <p className="rejection-person">
+                  <strong>{rejection.person.name}</strong>
+                  <span>Roster ID: {rejection.person.external_id}</span>
+                </p>
+              )}
+              <p>{rejection.detail}</p>
+              <button
+                className="scan-primary"
+                onClick={() => {
+                  setRejection(null);
+                  setNotice('');
+                }}
+              >
+                Clear and scan next
+              </button>
+            </div>
           ) : null}
           <p className="scanner-help">
             Last refreshed: {new Date(snapshot.as_of).toLocaleTimeString()} · Refreshes every 10
@@ -675,11 +747,14 @@ export default function DoorPanel({
           paused={busy || !!confirm || !!pending || recoveryBlocked || search}
           mode={mode}
           onModeChange={setMode}
+          rejected={!!rejection}
           onFind={() => {
             setSearch(true);
             setSaved(null);
+            setRejection(null);
             setNotice('');
           }}
+          onReject={() => reject(notATicket)}
           onRead={(credential, action) => void scan(credential, action)}
         />
       </div>

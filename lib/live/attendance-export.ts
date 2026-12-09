@@ -1,4 +1,5 @@
 import { admissionLabel, type AdmissionStatus } from './admission';
+import { attendanceLabels as statusLabels, paperRosterRows, sameNameNote } from './paper-roster';
 type AttendanceStatus = 'not_arrived' | 'inside' | 'departed';
 export type ExportAttendee = {
   attendee_id: string;
@@ -18,7 +19,6 @@ export type AttendanceExport = {
   exported_at: string;
   attendees: ExportAttendee[];
 };
-const statusLabels = { not_arrived: 'Not arrived', inside: 'Inside', departed: 'Departed' };
 function csvCell(value: string | null): string {
   let text = value ?? '';
   // Quote delimiters AND neutralize spreadsheet formulas, including whitespace-prefixed input.
@@ -102,6 +102,7 @@ export function paperRosterCsv(data: AttendanceExport): string {
     'Event date',
     'Roster ID',
     'Name',
+    'Name check',
     'Readiness at export',
     'Attendance at export',
     'Paper record reference',
@@ -111,14 +112,15 @@ export function paperRosterCsv(data: AttendanceExport): string {
     'Volunteer initials',
     'Reconciled by',
   ];
-  const rows = data.attendees.map((p, i) => [
+  const rows = paperRosterRows(data).map((p) => [
     data.event.name,
     data.event.event_date,
     p.external_id,
     p.name,
-    admissionLabel[p.admission_status],
-    statusLabels[p.status],
-    data.exported_at + ' / row ' + (i + 1),
+    sameNameNote(p.sameNameRows),
+    p.readiness,
+    p.attendance,
+    data.exported_at + ' / row ' + p.row,
     '',
     '',
     '',
