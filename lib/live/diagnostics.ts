@@ -16,7 +16,7 @@ export const problemRoles = ['volunteer', 'organizer', 'public'] as const;
 export type ProblemRole = (typeof problemRoles)[number];
 export type ProblemReport = {
   area: ProblemArea;
-  // A database/API error code, or one of: network, invalid_response, withdrawn, error.
+  // A database/API error code, or one of: network, timeout, invalid_response, withdrawn, error.
   code: string;
   role: ProblemRole;
   online: boolean;

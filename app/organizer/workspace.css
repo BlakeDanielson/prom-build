@@ -617,6 +617,68 @@
   width: 36px;
   height: 36px;
 }
+.door-rejection {
+  border: 3px solid #b3261e;
+  background: #fdeceb;
+  border-radius: 14px;
+  padding: 18px 16px 16px;
+  margin: 16px 0;
+  animation: door-rejection-flash 0.45s ease-out 2;
+}
+.scan-result.door-rejection h2 {
+  color: #8c1d18;
+  margin: 10px 0 8px;
+}
+.scan-result.door-rejection p {
+  color: #4a1410;
+  font-size: 15px;
+}
+.rejection-mark {
+  background: #b3261e;
+  color: white;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.rejection-mark svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 3;
+}
+.scan-result.door-rejection .rejection-person strong {
+  display: block;
+  font-size: 22px;
+  color: #2b0d0b;
+  overflow-wrap: anywhere;
+}
+.rejection-person span {
+  display: block;
+  margin-top: 4px;
+}
+.camera-stage.rejected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid #b3261e;
+  border-radius: 12px;
+  pointer-events: none;
+}
+@keyframes door-rejection-flash {
+  0% {
+    background: #f6b8b3;
+  }
+  100% {
+    background: #fdeceb;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-rejection {
+    animation: none;
+  }
+}
 .door-search h2 {
   margin: 16px 0;
 }
@@ -951,4 +1013,91 @@
   padding-left: 18px;
   color: var(--live-muted);
   font-size: 14px;
+}
+
+.paper-roster {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #d7d7d2;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+}
+.paper-roster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.paper-roster-actions p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.paper-roster header h3 {
+  margin: 0 0 6px;
+}
+.paper-roster header p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+.paper-roster table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.paper-roster th,
+.paper-roster td {
+  padding: 8px 6px;
+  border: 1px solid #9a9a94;
+  text-align: left;
+  vertical-align: top;
+}
+.paper-roster td:nth-child(6),
+.paper-roster td:nth-child(7) {
+  min-width: 120px;
+}
+.paper-roster tr.same-name td:nth-child(3) {
+  font-weight: 700;
+}
+.same-name-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.paper-roster-footer {
+  margin-top: 12px;
+  font-size: 12px;
+}
+@media print {
+  body:has(.paper-roster) *:not(:has(.paper-roster)):not(.paper-roster):not(.paper-roster *) {
+    display: none !important;
+  }
+  body:has(.paper-roster) *:has(.paper-roster) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    min-height: 0 !important;
+  }
+  .paper-roster {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #000 !important;
+  }
+  .paper-roster .paper-roster-actions {
+    display: none !important;
+  }
+  .paper-roster table {
+    font-size: 11pt;
+  }
+  .paper-roster thead {
+    display: table-header-group;
+  }
+  .paper-roster tr {
+    break-inside: avoid;
+  }
 }
