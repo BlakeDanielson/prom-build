@@ -16,13 +16,7 @@ type Card = {
 // The QR is the credential already in the private link, so it can be shown without a connection.
 // Only the door scan decides admission; an unverified code is labelled and never shows card details.
 type Check =
-  | 'checking'
-  | 'verified'
-  | 'unverified'
-  | 'timed_out'
-  | 'invalid'
-  | 'bad_link'
-  | 'unconfigured';
+  'checking' | 'verified' | 'unverified' | 'timed_out' | 'invalid' | 'bad_link' | 'unconfigured';
 // A check on a weak venue connection gives up after this long and still shows the code, so a
 // family is never left waiting on a spinner at the door.
 const TICKET_CHECK_TIMEOUT_MS = 8000;
